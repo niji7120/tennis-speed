@@ -1,4 +1,4 @@
-const CACHE_NAME = "niji-tennis-speed-v2";
+const CACHE_NAME = "niji-tennis-speed-v3";
 const FILES = ["./", "./index.html", "./manifest.json", "./icon.png"];
 
 self.addEventListener("install", (e) => {

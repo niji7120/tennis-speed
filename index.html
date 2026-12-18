@@ -118,6 +118,15 @@ input[type=range]{width:100%;accent-color:var(--acc);height:28px}
   #v-video .wide{grid-template-columns:1.8fr 1fr}
   .pstage{height:var(--ph,58vh)}
 }
+#cal{position:fixed;inset:0;z-index:70;background:#000;display:none;flex-direction:column;padding-top:var(--st)}
+#cal.on{display:flex}
+#cal .top{display:flex;gap:6px;padding:8px;background:var(--navy);flex-wrap:wrap;align-items:center}
+#cal select{background:var(--navy2);color:#fff;border:1px solid var(--line);border-radius:8px;padding:8px;font:inherit;font-size:14px}
+#cal .stage{flex:1;min-height:0;position:relative;background:#000;touch-action:none;overflow:hidden}
+#calCv{position:absolute;left:0;top:0;touch-action:none}
+#calLp{position:absolute;top:8px;width:120px;height:120px;border:2px solid #ff0;border-radius:10px;display:none;pointer-events:none;background:#000}
+#cal .bot{padding:8px 10px calc(10px + var(--sb));background:var(--navy);max-height:46vh;overflow:auto}
+#cal .bot .row{margin-bottom:8px}
 </style>
 </head>
 <body>
@@ -136,7 +145,7 @@ input[type=range]{width:100%;accent-color:var(--acc);height:28px}
 <!-- 홈 -->
 <section class="view on" id="v-home">
   <h1>NIJI TENNIS SPEED</h1>
-  <div class="notice">지금은 <b>1단계</b>입니다. 영상 올리기·촬영·저장은 작동해요. 공 추적과 속도·자세 계산은 다음 단계에서 연결돼서, 아직 속도는 표시되지 않아요.</div>
+  <div class="notice">지금은 <b>3단계</b>까지 됐어요. 영상 올리기·촬영·플레이어·코트 보정은 작동해요. 공 추적과 속도·자세 계산은 다음 단계에서 연결돼서, 아직 속도는 표시되지 않아요.</div>
   <div class="card hero">
     <div class="lab">최근 서브 최고 속도</div>
     <div class="big" id="hMax">--</div>
@@ -186,6 +195,7 @@ input[type=range]{width:100%;accent-color:var(--acc);height:28px}
     <div>
       <div class="notice">프레임 이동·배속·확대·구간 반복이 작동해요. 관절·공 표시, 임팩트 이동, 분석 영상 비교는 <b>4~6단계</b>에서 연결돼요.</div>
       <div class="card"><h2>분석 정보</h2><div id="vinfo" class="muted">영상을 선택하지 않았어요.</div></div>
+      <div class="card" id="calCard"><h2>코트 보정 (3단계)</h2><div id="calBody" class="muted">영상을 선택하지 않았어요.</div></div>
     </div>
   </div>
 </section>
@@ -230,6 +240,15 @@ input[type=range]{width:100%;accent-color:var(--acc);height:28px}
     <div id="recTime" style="min-width:64px;font-variant-numeric:tabular-nums;font-weight:700">00:00</div>
   </div>
 </div>
+<div id="cal">
+  <div class="top"><b>코트 보정</b>
+    <select id="calType"><option value="d">복식 바깥선 기준</option><option value="s">단식 바깥선 기준</option></select>
+    <button class="btn sm" id="calAuto">🔍 자동 인식</button><button class="btn sm" id="calSwap">서버쪽 바꾸기</button><button class="btn sm" id="calZ">화면 맞춤</button><button class="btn sm" id="calClr">초기화</button></div>
+  <div class="stage"><canvas id="calCv"></canvas><canvas id="calLp" width="120" height="120"></canvas></div>
+  <div class="bot"><input type="range" id="calT" min="0" max="1000" value="0"><div class="muted" style="margin-bottom:6px">위 막대로 코트가 잘 보이는 장면을 고르세요. 두 손가락으로 확대·이동해요.</div>
+    <div id="calChips" class="row"></div><div class="muted" id="calMsg" style="margin-bottom:8px"></div>
+    <div class="row"><button class="btn" id="calCancel" style="flex:1;padding:12px">닫기</button><button class="btn pri" id="calSave" style="flex:2;padding:12px">저장</button></div></div>
+</div>
 <div id="toast"></div>
 
 <script>
@@ -254,8 +273,8 @@ document.querySelectorAll("#nav button").forEach(b=>b.onclick=()=>show(b.dataset
 /* ---------- 저장소 (IndexedDB) ---------- */
 let db;
 function openDB(){return new Promise((ok,no)=>{
-  const r=indexedDB.open("nijiTennisSpeed",1);
-  r.onupgradeneeded=()=>{const d=r.result;d.createObjectStore("videos",{keyPath:"id"});d.createObjectStore("blobs",{keyPath:"id"})};
+  const r=indexedDB.open("nijiTennisSpeed",2);
+  r.onupgradeneeded=()=>{const d=r.result;for(const n of["videos","blobs","calib"])if(!d.objectStoreNames.contains(n))d.createObjectStore(n,{keyPath:"id"})};
   r.onsuccess=()=>{db=r.result;ok()};r.onerror=()=>no(r.error);
 })}
 function tx(stores,mode,fn){return new Promise((ok,no)=>{
@@ -274,7 +293,7 @@ async function saveVideo(meta,blob){
     toast("저장 공간이 부족해요. 설정에서 오래된 영상을 삭제해 주세요.",4500);return false;
   }
 }
-async function delVideo(id){await tx(["videos","blobs"],"readwrite",t=>{t.objectStore("videos").delete(id);t.objectStore("blobs").delete(id)})}
+async function delVideo(id){await tx(["videos","blobs","calib"],"readwrite",t=>{t.objectStore("videos").delete(id);t.objectStore("blobs").delete(id);t.objectStore("calib").delete(id+":A")})}
 
 /* ---------- 영상 정보 읽기 ---------- */
 const COMMON=[24,25,30,48,50,60,90,100,120,144,240];
@@ -381,6 +400,7 @@ async function selectVideo(id){
   if(curUrl)URL.revokeObjectURL(curUrl);
   curUrl=URL.createObjectURL(b.blob);
   renderSelected();
+  calib=(await getOne("calib",id+":A"))||null;renderCalib();if(overlayRedraw)overlayRedraw();
 }
 function infoRows(m){
   const [cls,lab,msg]=fpsAdvice(m.fps);
@@ -417,7 +437,7 @@ function initPlayer(url,m){
   const fps=m.fps||30;
   const fpsNote=!m.fps?"FPS를 확인하지 못해 30fps로 가정해서 프레임 번호를 계산해요.":(m.fpsSrc==="영상에서 추정"?"프레임 번호는 추정 FPS("+m.fps+") 기준 계산값이에요.":"");
   $("player").innerHTML=`<div class="pl" id="pl">
-  <div class="pstage" id="pstage"><div class="pzoom" id="pzoom"><video id="pv" muted playsinline></video></div><div class="pov" id="pov">프레임 0</div></div>
+  <div class="pstage" id="pstage"><div class="pzoom" id="pzoom"><video id="pv" muted playsinline></video><canvas id="pcv" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none"></canvas></div><div class="pov" id="pov">프레임 0</div></div>
   <div class="pc">
     <input type="range" id="ptl" min="0" max="1000" value="0">
     <div class="muted" id="ptime" style="margin-top:2px">0.00 / 0.00초</div>
@@ -434,6 +454,7 @@ function initPlayer(url,m){
     <div class="muted" id="pAB" style="margin-top:4px">구간을 정하지 않았어요. 원하는 위치에서 A, B를 눌러요.</div>
     <div class="pr"><span class="lb">표시</span>
       <label class="chip"><input type="checkbox" id="oFrame" checked>프레임 번호</label>
+      <label class="chip"><input type="checkbox" id="oCourt" checked>코트선</label>
       <label class="chip off"><input type="checkbox" disabled>관절</label>
       <label class="chip off"><input type="checkbox" disabled>공 중심</label>
       <label class="chip off"><input type="checkbox" disabled>공 궤적</label>
@@ -450,7 +471,7 @@ function initPlayer(url,m){
     const t=v.currentTime,d=D(),total=Math.round(d*fps);
     $("ptl").value=d?Math.round(t/d*1000):0;
     $("ptime").textContent=t.toFixed(2)+" / "+d.toFixed(2)+"초"+(total?" · 전체 "+total+"프레임":"");
-    $("pov").textContent="프레임 "+fr(t);
+    $("pov").textContent="프레임 "+fr(t);drawOv();
   }
   function tick(){
     if(!$("ptl")||v.paused)return;
@@ -499,7 +520,7 @@ function initPlayer(url,m){
     const w=stage.clientWidth,h=stage.clientHeight,mx=(z-1)*w/2,my=(z-1)*h/2;
     tx=Math.max(-mx,Math.min(mx,tx));ty=Math.max(-my,Math.min(my,ty));
     zoom.style.transform=`translate(${tx}px,${ty}px) scale(${z})`;
-    $("zl").textContent=Math.round(z*100)+"%";
+    $("zl").textContent=Math.round(z*100)+"%";drawOv();
   }
   function setZ(n){z=Math.min(8,Math.max(1,n));if(z===1){tx=0;ty=0}applyZ()}
   $("zp").onclick=()=>setZ(z*1.25);$("zm").onclick=()=>setZ(z/1.25);$("zr").onclick=()=>setZ(1);
@@ -536,6 +557,14 @@ function initPlayer(url,m){
   }
   $("pLoop").onclick=()=>run("loop");$("pOnce").onclick=()=>run("once");
   $("pClr").onclick=()=>{A=B=null;mode=null;abInfo()};
+  function drawOv(){
+    const cv=$("pcv");if(!cv)return;const W=stage.clientWidth,Hh=stage.clientHeight,dp=Math.min(2,window.devicePixelRatio||1)*1.5;
+    if(cv.width!==Math.round(W*dp)||cv.height!==Math.round(Hh*dp)){cv.width=Math.round(W*dp);cv.height=Math.round(Hh*dp)}
+    const g=cv.getContext("2d");g.clearRect(0,0,cv.width,cv.height);
+    if(!calib||!$("oCourt").checked||!v.videoWidth)return;
+    const s=Math.min(W/v.videoWidth,Hh/v.videoHeight)*dp,ox=(W*dp-v.videoWidth*s)/2,oy=(Hh*dp-v.videoHeight*s)/2;
+    g.strokeStyle="#3ddc97";g.lineWidth=2*dp;drawCourtLines(g,calib.Hc,calib.type,(x,y)=>[ox+x*s,oy+y*s])}
+  overlayRedraw=drawOv;$("oCourt").onchange=drawOv;v.addEventListener("loadeddata",drawOv);
   $("oFrame").onchange=()=>{$("pov").style.display=$("oFrame").checked?"block":"none"};
   setSp(1);applyZ();abInfo();
 }
@@ -664,6 +693,217 @@ $("recBtn").onclick=()=>{
     if(s>=60&&rec.state==="recording"){rec.stop();toast("60초가 되어 자동으로 종료했어요.")}
   },250);
 };
+
+/*CORE_START*/
+const CT={L:23.77,W:10.97,XS:1.37,NET:11.885,SV:6.4};
+const mul=(A,B)=>{const C=[];for(let i=0;i<3;i++)for(let j=0;j<3;j++)C[i*3+j]=A[i*3]*B[j]+A[i*3+1]*B[3+j]+A[i*3+2]*B[6+j];return C};
+function inv3(m){const[a,b,c,d,e,f,g,h,i]=m,A=e*i-f*h,B=-(d*i-f*g),C=d*h-e*g,D=a*A+b*B+c*C;if(Math.abs(D)<1e-14)return null;return[A/D,-(b*i-c*h)/D,(b*f-c*e)/D,B/D,(a*i-c*g)/D,-(a*f-c*d)/D,C/D,-(a*h-b*g)/D,(a*e-b*d)/D]}
+const proj=(H,x,y)=>{const w=H[6]*x+H[7]*y+H[8];return[(H[0]*x+H[1]*y+H[2])/w,(H[3]*x+H[4]*y+H[5])/w,w]};
+function gauss(A,b){const n=b.length;for(let i=0;i<n;i++){let p=i;for(let r=i+1;r<n;r++)if(Math.abs(A[r][i])>Math.abs(A[p][i]))p=r;if(Math.abs(A[p][i])<1e-12)return null;[A[i],A[p]]=[A[p],A[i]];[b[i],b[p]]=[b[p],b[i]];for(let r=i+1;r<n;r++){const k=A[r][i]/A[i][i];for(let c=i;c<n;c++)A[r][c]-=k*A[i][c];b[r]-=k*b[i]}}const x=new Array(n);for(let i=n-1;i>=0;i--){let s=b[i];for(let c=i+1;c<n;c++)s-=A[i][c]*x[c];x[i]=s/A[i][i]}return x}
+function normT(P){let mx=0,my=0;P.forEach(p=>{mx+=p[0];my+=p[1]});mx/=P.length;my/=P.length;let d=0;P.forEach(p=>d+=Math.hypot(p[0]-mx,p[1]-my));d/=P.length;const s=d>0?Math.SQRT2/d:1;return[s,0,-s*mx,0,s,-s*my,0,0,1]}
+/* src→dst 변환(점 4개 이상, 최소제곱) */
+function solveH(src,dst){
+  if(src.length<4)return null;const Ts=normT(src),Td=normT(dst),A=Array.from({length:8},()=>new Array(8).fill(0)),b=new Array(8).fill(0);
+  src.forEach((p,i)=>{const[x,y]=proj(Ts,p[0],p[1]),[X,Y]=proj(Td,dst[i][0],dst[i][1]);
+    for(const[r,v]of[[[x,y,1,0,0,0,-X*x,-X*y],X],[[0,0,0,x,y,1,-Y*x,-Y*y],Y]]){for(let a=0;a<8;a++){for(let c=0;c<8;c++)A[a][c]+=r[a]*r[c];b[a]+=r[a]*v}}});
+  const h=gauss(A,b);if(!h)return null;const Ti=inv3(Td);return Ti?mul(mul(Ti,[...h,1]),Ts):null}
+function segsFor(ty){const{L,W,XS,NET,SV}=CT,a=ty==="s"?XS:0,b=ty==="s"?W-XS:W,s1=NET-SV,s2=NET+SV;
+  return[[a,0,b,0],[a,L,b,L],[a,0,a,L],[b,0,b,L],[XS,0,XS,L],[W-XS,0,W-XS,L],[XS,s1,W-XS,s1],[XS,s2,W-XS,s2],[W/2,s1,W/2,s2]]}
+/* 카메라 추정 (Hi2c: 이미지→코트). 단일 카메라 추정치 */
+const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],nrm=a=>{const l=Math.hypot(...a);return a.map(x=>x/l)};
+function camPose(Hi2c,w,h){
+  const Hc=inv3(Hi2c);if(!Hc)return null;const cx=w/2,cy=h/2,H=mul([1,0,-cx,0,1,-cy,0,0,1],Hc);
+  let a=[H[0],H[3],H[6]],b=[H[1],H[4],H[7]],t=[H[2],H[5],H[8]];
+  const f1=-(a[0]*b[0]+a[1]*b[1])/(a[2]*b[2]),f2=-(a[0]**2+a[1]**2-b[0]**2-b[1]**2)/(a[2]**2-b[2]**2),ok=x=>x>0&&isFinite(x);
+  let f=0.7225*w,fSrc="assumed";
+  if(ok(f1)&&ok(f2)&&Math.abs(Math.sqrt(f1/f2)-1)<0.25){const c=Math.sqrt((f1+f2)/2);if(c>0.4*w&&c<3*w){f=c;fSrc="calc"}}
+  const K=v=>[v[0]/f,v[1]/f,v[2]];a=K(a);b=K(b);t=K(t);
+  const lam=1/Math.hypot(...a);a=a.map(x=>x*lam);b=b.map(x=>x*lam);t=t.map(x=>x*lam);
+  if(t[2]+a[2]*CT.W/2+b[2]*CT.L/2<0){a=a.map(x=>-x);b=b.map(x=>-x);t=t.map(x=>-x)}
+  const r1=nrm(a);let r2=b.map((x,i)=>x-dot(b,r1)*r1[i]);r2=nrm(r2);
+  const r3=[r1[1]*r2[2]-r1[2]*r2[1],r1[2]*r2[0]-r1[0]*r2[2],r1[0]*r2[1]-r1[1]*r2[0]];
+  const C=[-dot(r1,t),-dot(r2,t),-dot(r3,t)],ax=[r1[2],r2[2],r3[2]],rt=[r1[0],r2[0],r3[0]],D=180/Math.PI;
+  return{f,fSrc,cx,cy,R:[r1,r2,r3],C,pitch:-Math.asin(ax[2])*D,yaw:Math.atan2(ax[0],ax[1])*D,roll:Math.asin(rt[2])*D,hfov:2*Math.atan(w/2/f)*D}}
+/* 화면 점 하나가 만드는 시선이 지정 높이(z)의 바닥 위 어디를 지나는지 (4~5단계 공 추적용) */
+function rayAtHeight(p,u,v,z){const dc=[(u-p.cx)/p.f,(v-p.cy)/p.f,1],d=[dot(p.R[0],dc),dot(p.R[1],dc),dot(p.R[2],dc)];if(d[2]>=0)return null;const s=(z-p.C[2])/d[2];return[p.C[0]+s*d[0],p.C[1]+s*d[1]]}
+/* 코트선 자동 인식: img={data(RGBA),width,height} */
+function detectCourt(img){
+  const{data,width:w,height:h}=img,N=w*h,gr=new Float32Array(N),sat=new Uint8Array(N);
+  for(let i=0;i<N;i++){const r=data[4*i],g=data[4*i+1],b=data[4*i+2];gr[i]=.299*r+.587*g+.114*b;sat[i]=Math.max(r,g,b)-Math.min(r,g,b)}
+  const W1=w+1,I=new Float64Array(W1*(h+1));
+  for(let y=0;y<h;y++){let s=0;for(let x=0;x<w;x++){s+=gr[y*w+x];I[(y+1)*W1+x+1]=I[y*W1+x+1]+s}}
+  const R=Math.max(6,Math.round(w/60)),mask=new Uint8Array(N);let cnt=0;
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const x0=Math.max(0,x-R),x1=Math.min(w,x+R+1),y0=Math.max(0,y-R),y1=Math.min(h,y+R+1),i=y*w+x,m=(I[y1*W1+x1]-I[y0*W1+x1]-I[y1*W1+x0]+I[y0*W1+x0])/((x1-x0)*(y1-y0));
+    if(gr[i]>140&&gr[i]-m>30&&sat[i]<90){mask[i]=1;cnt++}}
+  if(cnt<N*0.001)return{ok:false,reason:"흰색 코트선이 거의 보이지 않아요. (어둡거나 선이 가려짐)"};
+  const T=180,D=Math.ceil(Math.hypot(w,h)),RW=2*D+1,acc=new Int32Array(T*RW),co=[],si=[];
+  for(let t=0;t<T;t++){co.push(Math.cos(t*Math.PI/T));si.push(Math.sin(t*Math.PI/T))}
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(mask[y*w+x])for(let t=0;t<T;t++)acc[t*RW+Math.round(x*co[t]+y*si[t])+D]++;
+  const minV=Math.max(30,w*0.07),cand=[];
+  for(let t=0;t<T;t++)for(let r=1;r<RW-1;r++){const v=acc[t*RW+r];if(v>=minV)cand.push([v,t,r-D])}
+  cand.sort((a,b)=>b[0]-a[0]);
+  const cx=w/2,cy=h/2,lines=[];
+  for(const[v,t,r]of cand){if(lines.length>=16)break;
+    const dup=lines.some(m=>{let dt=Math.abs(t-m[1]);dt=Math.min(dt,180-dt);if(dt>7)return false;const d1=cx*co[m[1]]+cy*si[m[1]]-m[2],px=cx-d1*co[m[1]],py=cy-d1*si[m[1]];return Math.abs(px*co[t]+py*si[t]-r)<12});
+    if(!dup)lines.push([v,t,r])}
+  if(lines.length<4)return{ok:false,reason:"코트선으로 보이는 직선이 4개 미만이에요."};
+  const dt=new Uint8Array(N);for(let i=0;i<N;i++)dt[i]=mask[i]?0:255;
+  const rel=(i,v)=>{if(v<dt[i])dt[i]=v};
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=y*w+x;let v=dt[i];if(x>0)v=Math.min(v,dt[i-1]+3);if(y>0){v=Math.min(v,dt[i-w]+3);if(x>0)v=Math.min(v,dt[i-w-1]+4);if(x<w-1)v=Math.min(v,dt[i-w+1]+4)}dt[i]=Math.min(v,255)}
+  for(let y=h-1;y>=0;y--)for(let x=w-1;x>=0;x--){const i=y*w+x;let v=dt[i];if(x<w-1)v=Math.min(v,dt[i+1]+3);if(y<h-1){v=Math.min(v,dt[i+w]+3);if(x<w-1)v=Math.min(v,dt[i+w+1]+4);if(x>0)v=Math.min(v,dt[i+w-1]+4)}dt[i]=Math.min(v,255)}
+  const samp={};for(const ty of["d","s"]){const p=[];for(const[a,b,c,d]of segsFor(ty)){const n=Math.max(2,Math.ceil(Math.hypot(c-a,d-b)/0.6));for(let k=0;k<=n;k++)p.push(a+(c-a)*k/n,b+(d-b)*k/n)}samp[ty]=p}
+  function score(Hc,ty){const p=samp[ty],w0=proj(Hc,CT.W/2,CT.L/2)[2];let ins=0,out=0,m=0;
+    for(let k=0;k<p.length;k+=2){const q=proj(Hc,p[k],p[k+1]);if(!(q[2]*w0>0)){out++;continue}const x=Math.round(q[0]),y=Math.round(q[1]);
+      if(x<0||y<0||x>=w||y>=h){out++;continue}ins++;m+=Math.max(0,1-dt[y*w+x]/3/3)}
+    if(ins<p.length/4)return 0;const base=m/(ins+0.5*out);
+    if(ty==="s"){let e=0,em=0;for(const X of[0,CT.W])for(let y=1;y<CT.L;y+=0.6){const q=proj(Hc,X,y);if(!(q[2]*w0>0))continue;const px=Math.round(q[0]),py=Math.round(q[1]);if(px<0||py<0||px>=w||py>=h)continue;e++;em+=Math.max(0,1-dt[py*w+px]/9)}
+      if(e>20&&em/e>0.6)return 0}/* 바깥에 복식선이 또 있으면 단식 코트로 보지 않음 */
+    return base}
+  const Ls=lines.map(l=>[co[l[1]],si[l[1]],-l[2]]),meet=(a,b)=>{const z=a[0]*b[1]-a[1]*b[0];return Math.abs(z)<1e-9?null:[(a[1]*b[2]-a[2]*b[1])/z,(a[2]*b[0]-a[0]*b[2])/z]};
+  const okQuad=C=>{if(C.some(p=>!p||p[0]<-w||p[0]>2*w||p[1]<-h||p[1]>2*h))return false;let s=0,ar=0;for(let i=0;i<4;i++){const a=C[i],b=C[(i+1)%4],c=C[(i+2)%4],z=(b[0]-a[0])*(c[1]-b[1])-(b[1]-a[1])*(c[0]-b[0]);if(z===0||(s&&Math.sign(z)!==s))return false;s=Math.sign(z);ar+=a[0]*b[1]-b[0]*a[1]}return Math.abs(ar)/2>0.05*N};
+  let best=null;const n=Ls.length;
+  for(let i=0;i<n;i++)for(let j=i+1;j<n;j++)for(let k=j+1;k<n;k++)for(let l=k+1;l<n;l++){const q=[Ls[i],Ls[j],Ls[k],Ls[l]];
+    for(const[[p1,p2],[q1,q2]]of[[[0,1],[2,3]],[[0,2],[1,3]],[[0,3],[1,2]]]){
+      const C=[meet(q[p1],q[q1]),meet(q[p1],q[q2]),meet(q[p2],q[q2]),meet(q[p2],q[q1])];if(!okQuad(C))continue;
+      for(const ty of["d","s"]){const x0=ty==="s"?CT.XS:0,x1=ty==="s"?CT.W-CT.XS:CT.W;
+        for(const ax of[0,1]){const M=ax===0?[[x0,0],[x0,CT.L],[x1,CT.L],[x1,0]]:[[x0,0],[x1,0],[x1,CT.L],[x0,CT.L]],Hc=solveH(M,C);if(!Hc)continue;
+          const s=score(Hc,ty);if(best&&s<=best.s)continue;
+          let pp=camPose(inv3(Hc),w,h);if(!pp)continue;if(pp.C[2]<0){pp=camPose(inv3(mul(Hc,[-1,0,CT.W,0,1,0,0,0,1])),w,h);if(!pp)continue}
+          if(pp.C[2]<0.3||pp.C[2]>25)continue; /* 카메라 위치·화각이 말이 안 되는 조합은 제외 */
+          best={s,ty,Hc}}}}}
+  if(!best||best.s<0.45)return{ok:false,reason:"코트 규격과 맞는 선 조합을 찾지 못했어요."+(best?" (일치도 "+Math.round(best.s*100)+"%)":"")};
+  /* 서버쪽/방향 정하기: 실제로 가능한(바닥 위 카메라) 배치만 남기고, 카메라가 가까운 쪽을 서버쪽으로 가정 */
+  const MIR=[-1,0,CT.W,0,1,0,0,0,1],ROT=[-1,0,CT.W,0,-1,CT.L,0,0,1];
+  let Hc=best.Hc,p=camPose(inv3(Hc),w,h);if(p&&p[`C`][2]<0){Hc=mul(Hc,MIR)}
+  const A=[Hc,mul(Hc,ROT)].map(H=>({H,p:camPose(inv3(H),w,h)}));
+  const pick=A.find(a=>a.p&&a.p.C[1]<CT.L/2)||A[0];
+  const x0=best.ty==="s"?CT.XS:0,x1=best.ty==="s"?CT.W-CT.XS:CT.W;
+  const cs=[[x0,0],[x1,0],[x1,CT.L],[x0,CT.L]].map(c=>proj(pick.H,c[0],c[1]).slice(0,2));
+  return{ok:true,score:best.s,type:best.ty,corners:cs}}
+/*CORE_END*/
+
+/* ---------- 3단계: 코트 인식·촬영 위치 보정 ---------- */
+let calib=null,overlayRedraw=null,E=null;
+const PTS=[["c0","① 서버쪽 왼쪽 모서리"],["c1","② 서버쪽 오른쪽 모서리"],["c2","③ 상대쪽 오른쪽 모서리"],["c3","④ 상대쪽 왼쪽 모서리"],
+["e0","서버쪽 T (서비스라인×중앙선)",5.485,5.485],["e1","상대쪽 T (서비스라인×중앙선)",5.485,18.285],["e2","서버쪽 서비스라인×왼쪽 단식선",1.37,5.485],["e3","서버쪽 서비스라인×오른쪽 단식선",9.6,5.485],["e4","상대쪽 서비스라인×왼쪽 단식선",1.37,18.285],["e5","상대쪽 서비스라인×오른쪽 단식선",9.6,18.285],["e6","네트 중앙 바닥",5.485,11.885],["sv","서버 발 위치"]];
+const SWAP={c0:"c2",c2:"c0",c1:"c3",c3:"c1",e0:"e1",e1:"e0",e2:"e5",e5:"e2",e3:"e4",e4:"e3",e6:"e6",sv:"sv"};
+const COR=["c0","c1","c2","c3"];
+function cxy(id,ty){const x0=ty==="s"?CT.XS:0,x1=ty==="s"?CT.W-CT.XS:CT.W,m={c0:[x0,0],c1:[x1,0],c2:[x1,CT.L],c3:[x0,CT.L]};if(m[id])return m[id];const p=PTS.find(a=>a[0]===id);return p&&p[2]!=null?[p[2],p[3]]:null}
+function drawCourtLines(g,Hc,ty,map){const w0=proj(Hc,CT.W/2,CT.L/2)[2];g.beginPath();for(const[a,b,c,d]of segsFor(ty)){const p=proj(Hc,a,b),q=proj(Hc,c,d);if(p[2]*w0<=0||q[2]*w0<=0)continue;const m1=map(p[0],p[1]),m2=map(q[0],q[1]);g.moveTo(m1[0],m1[1]);g.lineTo(m2[0],m2[1])}g.stroke()}
+function calcH(pts,ty){
+  if(!COR.every(i=>pts[i]))return null;const src=[],dst=[],ids=[];
+  PTS.forEach(p=>{if(p[0]!=="sv"&&pts[p[0]]){src.push(pts[p[0]]);dst.push(cxy(p[0],ty));ids.push(p[0])}});
+  const H=solveH(src,dst);return H?{H,src,dst}:null}
+function judge(c){
+  const R=[];let lv=2;const bad=m=>{R.push("❗ "+m);lv=0},mid=m=>{R.push("⚠ "+m);lv=Math.min(lv,1)},p=c.pose;
+  if(!p)bad("카메라 각도를 계산하지 못했어요.");
+  else{if(p.C[2]<0.2)bad("카메라가 바닥 아래로 계산됐어요. 점 순서(서버쪽/상대쪽, 왼쪽/오른쪽)가 맞는지 확인해 주세요.");
+    else if(p.C[2]>20)bad("카메라 높이가 비정상적이에요. 점 위치를 확인해 주세요.");
+    if(p.fSrc!=="calc")mid("카메라 화각을 계산하지 못해 일반 폰 화각으로 가정했어요.")}
+  if(c.n>4){if(c.rms>0.4)bad("점 위치가 코트 규격과 평균 "+Math.round(c.rms*100)+"cm 어긋나요.");else if(c.rms>0.15)mid("점 위치가 코트 규격과 평균 "+Math.round(c.rms*100)+"cm 어긋나요.");else R.push("✔ 점 "+c.n+"개가 코트 규격과 평균 "+Math.round(c.rms*100)+"cm 이내로 맞아요.")}
+  else mid("모서리 4개만 사용해서 정확도를 검증할 수 없어요. 서비스라인 점을 더 찍으면 확인할 수 있어요.");
+  if(c.auto){if(c.auto.score<0.55)bad("자동 인식 일치도가 낮아요("+Math.round(c.auto.score*100)+"%).");else mid("자동 인식 결과예요(일치도 "+Math.round(c.auto.score*100)+"%). 비스듬한 화면에서는 수십 픽셀 어긋날 수 있어서 직접 확인이 필요해요.")}
+  return[["t-bad","낮음"],["t-warn","보통"],["t-ok","높음"]][lv].concat([R])}
+function makeCalib(r,pts,ty,w,h,auto,frame){
+  const pose=camPose(r.H,w,h),Hc=inv3(r.H);let e=0;
+  r.src.forEach((s,i)=>{const q=proj(r.H,s[0],s[1]);e+=(q[0]-r.dst[i][0])**2+(q[1]-r.dst[i][1])**2});
+  const c={id:cur.id+":A",videoId:cur.id,cam:"A",type:ty,pts,H:r.H,Hc,w,h,pose,n:r.src.length,rms:Math.sqrt(e/r.src.length),auto,frame,createdAt:Date.now()};
+  if(pts.sv){const q=proj(r.H,pts.sv[0],pts.sv[1]);c.server=[q[0],q[1]]}
+  [c.lvTag,c.lvTxt,c.why]=judge(c);return c}
+const saveCalib=c=>tx(["calib"],"readwrite",t=>{t.objectStore("calib").put(c)});
+const delCalib=id=>tx(["calib"],"readwrite",t=>{t.objectStore("calib").delete(id)});
+window.NIJI_CAL={get:()=>calib,toCourt:(u,v)=>calib?proj(calib.H,u,v).slice(0,2):null,rayAtHeight:(u,v,z)=>calib&&calib.pose?rayAtHeight(calib.pose,u,v,z):null};
+function renderTop(cv,c){
+  const img=new Image();img.onload=()=>{
+    const sc=cv.width/(CT.W+4),H=Math.round((CT.L+6)*sc);cv.height=H;
+    const s=document.createElement("canvas");s.width=img.width;s.height=img.height;const sg=s.getContext("2d");sg.drawImage(img,0,0);const sd=sg.getImageData(0,0,s.width,s.height).data,k=s.width/c.w;
+    const g=cv.getContext("2d"),o=g.createImageData(cv.width,H);
+    for(let y=0;y<H;y++)for(let x=0;x<cv.width;x++){const q=proj(c.Hc,x/sc-2,CT.L+3-y/sc),u=Math.round(q[0]*k),v=Math.round(q[1]*k),i=4*(y*cv.width+x);
+      if(u>=0&&v>=0&&u<s.width&&v<s.height&&q[2]*proj(c.Hc,CT.W/2,CT.L/2)[2]>0){const j=4*(v*s.width+u);o.data[i]=sd[j];o.data[i+1]=sd[j+1];o.data[i+2]=sd[j+2]}o.data[i+3]=255}
+    g.putImageData(o,0,0);g.strokeStyle="#3ddc97";g.lineWidth=1;g.beginPath();
+    for(const[a,b,c2,d]of segsFor(c.type)){g.moveTo((a+2)*sc,(CT.L+3-b)*sc);g.lineTo((c2+2)*sc,(CT.L+3-d)*sc)}g.stroke();
+    if(c.server){g.fillStyle="#ffb454";g.beginPath();g.arc((c.server[0]+2)*sc,(CT.L+3-c.server[1])*sc,5,0,7);g.fill()}
+    g.fillStyle="#fff";g.font="11px sans-serif";g.fillText("서버쪽",4,H-6);g.fillText("상대쪽",4,12)};
+  img.src=c.frame}
+function renderCalib(){
+  const b=$("calBody");if(!b)return;
+  if(!cur){b.innerHTML="영상을 선택하지 않았어요.";return}
+  const bt=`<div class="btns" style="margin:10px 0 0"><button class="btn pri sm" id="calA">🔍 코트 자동 인식</button><button class="btn sm" id="calM">✋ 수동 보정</button></div>`;
+  if(!calib){b.innerHTML="<p>아직 보정하지 않았어요. 삼각대로 고정해서 코트 선이 보이게 찍은 영상이 좋아요.</p>"+bt;$("calA").onclick=()=>openCal(true);$("calM").onclick=()=>openCal(false);return}
+  const p=calib.pose,f1=x=>x.toFixed(1),sv=calib.server;
+  let svt="찍지 않았어요";if(sv){const side=sv[0]>CT.W/2?"오른쪽(듀스)":"왼쪽(애드)",d=sv[1]<0?"베이스라인 뒤 "+(-sv[1]).toFixed(1)+"m":"베이스라인 안쪽 "+sv[1].toFixed(1)+"m";svt=`${side} · ${d} · 중앙에서 ${Math.abs(sv[0]-CT.W/2).toFixed(1)}m`}
+  b.innerHTML=`<div>신뢰도 <span class="tag ${calib.lvTag}">${calib.lvTxt}</span></div><p class="muted" style="margin:6px 0">${calib.why.map(esc).join("<br>")}</p>
+  <table><tr><td>방식</td><td>${calib.auto?"자동 인식"+(calib.auto.edited?"(손으로 수정)":""):"수동"} · ${calib.type==="s"?"단식 바깥선":"복식 바깥선"} · 점 ${calib.n}개</td></tr>
+  ${calib.n>4?`<tr><td>코트 규격 오차</td><td>평균 ${Math.round(calib.rms*100)}cm</td></tr>`:""}
+  ${p?`<tr><td>카메라 높이(추정)</td><td>${f1(p.C[2])} m</td></tr><tr><td>카메라 위치(추정)</td><td>서버쪽 베이스라인에서 ${f1(p.C[1])}m · 가운데에서 ${f1(p.C[0]-CT.W/2)}m</td></tr><tr><td>내려다보는 각도</td><td>${f1(p.pitch)}° (좌우 기울기 ${f1(p.roll)}°)</td></tr><tr><td>화각(추정)</td><td>가로 ${Math.round(p.hfov)}° · ${p.fSrc==="calc"?"코트선에서 계산":"가정값"}</td></tr>`:""}
+  <tr><td>서버 위치</td><td>${svt}</td></tr></table>
+  <p class="muted" style="margin:8px 0">초록 선이 코트선과 맞는지 영상 위에서 확인하세요. 아래는 위에서 내려다본 모습이에요. 코트선이 반듯한 직사각형으로 보이면 보정이 잘 된 거예요.</p>
+  <canvas id="calTop" width="260" style="width:100%;max-width:260px;border-radius:10px;display:block;margin:auto"></canvas>
+  <p class="muted" style="margin-top:8px">※ 이 보정은 <b>바닥 평면</b> 기준이에요. 공중에 뜬 공의 속도는 카메라 높이·각도(추정치)를 함께 써서 4~5단계에서 계산해요. 카메라가 움직였거나 광각 렌즈 왜곡이 크면 오차가 커져요. 영상 위 초록 선은 플레이어의 "코트선" 표시로 켜고 끌 수 있어요. 정밀 3차원 측정용 2대 카메라 보정은 아직 없고, 보정 데이터는 카메라 A로 저장해 두었어요.</p>`+bt+`<button class="btn sm bad" id="calD" style="width:100%;margin-top:8px">보정 지우기</button>`;
+  $("calA").onclick=()=>openCal(true);$("calM").onclick=()=>openCal(false);
+  $("calD").onclick=async()=>{await delCalib(calib.id);calib=null;renderCalib();overlayRedraw&&overlayRedraw()};
+  renderTop($("calTop"),calib)}
+/* --- 보정 화면 --- */
+function openCal(auto){
+  if(!cur){toast("먼저 영상을 선택해 주세요.");return}
+  const pv=$("pv"),t=pv?pv.currentTime:0,v=document.createElement("video");v.muted=true;v.playsInline=true;
+  E={v,pts:calib?JSON.parse(JSON.stringify(calib.pts)):{},act:"c0",type:calib?calib.type:"d",view:{s:1,x:0,y:0},auto:calib&&calib.auto?calib.auto:null,w:0,h:0,fit:false};
+  $("cal").classList.add("on");$("calType").value=E.type;$("calMsg").textContent="영상을 불러오는 중…";
+  v.onloadedmetadata=()=>{E.w=v.videoWidth;E.h=v.videoHeight;v.currentTime=Math.min(t,(v.duration||t)-0.01)};
+  v.onseeked=()=>{const c=document.createElement("canvas");c.width=E.w;c.height=E.h;c.getContext("2d").drawImage(v,0,0);E.img=c;if(!E.fit){E.fit=true;fitView()}
+    $("calT").value=v.duration?Math.round(v.currentTime/v.duration*1000):0;calDraw();if(auto&&!E.autoRan){E.autoRan=true;calAuto()}};
+  v.src=curUrl}
+function fitView(){const st=$("calCv").parentElement,s=Math.min(st.clientWidth/E.w,st.clientHeight/E.h);E.view={s,x:(st.clientWidth-E.w*s)/2,y:(st.clientHeight-E.h*s)/2}}
+function calAuto(){
+  if(!E||!E.img)return;$("calMsg").textContent="코트선을 찾는 중…";
+  setTimeout(()=>{const sc=Math.min(1,960/E.w),w=Math.round(E.w*sc),h=Math.round(E.h*sc),c=document.createElement("canvas");c.width=w;c.height=h;const g=c.getContext("2d",{willReadFrequently:true});g.drawImage(E.img,0,0,w,h);
+    const r=detectCourt(g.getImageData(0,0,w,h));
+    if(!r.ok){toast("자동 인식 실패: "+r.reason+" 직접 모서리를 찍어 주세요.",5000);E.act="c0";calDraw();return}
+    E.type=r.type;$("calType").value=r.type;COR.forEach((id,i)=>E.pts[id]=[r.corners[i][0]/sc,r.corners[i][1]/sc]);E.auto={score:r.score};E.act="e0";
+    toast("자동 인식 결과예요. 초록 선이 코트선과 맞는지 확인하고, 틀리면 점을 끌어서 고쳐 주세요.",6000);calDraw()},30)}
+function calDraw(){
+  if(!E||!E.img)return;const cv=$("calCv"),st=cv.parentElement,dp=window.devicePixelRatio||1,W=st.clientWidth,Hh=st.clientHeight;
+  if(cv.width!==Math.round(W*dp)||cv.height!==Math.round(Hh*dp)){cv.width=Math.round(W*dp);cv.height=Math.round(Hh*dp);cv.style.width=W+"px";cv.style.height=Hh+"px"}
+  const g=cv.getContext("2d"),{s,x,y}=E.view;g.setTransform(dp,0,0,dp,0,0);g.fillStyle="#000";g.fillRect(0,0,W,Hh);g.drawImage(E.img,x,y,E.w*s,E.h*s);
+  const r=E.r=calcH(E.pts,E.type);
+  if(r){const Hc=inv3(r.H);g.strokeStyle="#3ddc97";g.lineWidth=2;drawCourtLines(g,Hc,E.type,(u,v)=>[u*s+x,v*s+y]);
+    const q0=cxy(E.act,E.type);if(E.act!=="sv"&&q0&&!E.pts[E.act]){const q=proj(Hc,q0[0],q0[1]);g.setLineDash([4,4]);g.strokeStyle="#ffb454";g.beginPath();g.arc(q[0]*s+x,q[1]*s+y,16,0,7);g.stroke();g.setLineDash([])}}
+  PTS.forEach(p=>{const q=E.pts[p[0]];if(!q)return;const sx=q[0]*s+x,sy=q[1]*s+y;g.strokeStyle=g.fillStyle=p[0]===E.act?"#ffb454":"#4da3ff";g.lineWidth=2;g.beginPath();g.arc(sx,sy,9,0,7);g.moveTo(sx-14,sy);g.lineTo(sx+14,sy);g.moveTo(sx,sy-14);g.lineTo(sx,sy+14);g.stroke();g.font="bold 12px sans-serif";g.fillText(p[0].toUpperCase(),sx+10,sy-10)});
+  $("calChips").innerHTML=PTS.map(p=>`<button class="pb${p[0]===E.act?" on":""}" data-i="${p[0]}" style="font-size:12px;padding:7px 8px">${E.pts[p[0]]?"✓ ":""}${p[1]}</button>`).join("");
+  $("calChips").querySelectorAll("button").forEach(b=>b.onclick=()=>{E.act=b.dataset.i;calDraw()});
+  const n=COR.filter(i=>E.pts[i]).length,a=PTS.find(p=>p[0]===E.act);
+  $("calMsg").innerHTML=(n<4?`모서리 ${n}/4 · 선택된 점: <b>${a[1]}</b> — 화면을 톡 눌러 찍어요.`:`점 ${E.r?E.r.src.length:n}개 · 선택된 점: <b>${a[1]}</b>${E.pts[E.act]?" — 점을 끌어서 옮길 수 있어요.":" — 화면을 눌러 찍어요."}`)+`<br>왼쪽·오른쪽은 <b>서버가 상대 코트를 바라볼 때</b> 기준이에요. 서브를 치는 쪽이 서버쪽이에요.`}
+function loupe(p){const lp=$("calLp"),g=lp.getContext("2d");lp.style.display="block";lp.style.left=(p[0]<160?"auto":"8px");lp.style.right=(p[0]<160?"8px":"auto");
+  g.drawImage(E.img,p[0]-15,p[1]-15,30,30,0,0,120,120);g.strokeStyle="#ff0";g.beginPath();g.moveTo(60,48);g.lineTo(60,72);g.moveTo(48,60);g.lineTo(72,60);g.stroke()}
+(function(){
+  const cv=$("calCv"),P=new Map();let drag=null,moved=0,pd=0;
+  const toImg=p=>[(p[0]-E.view.x)/E.view.s,(p[1]-E.view.y)/E.view.s];
+  function zoomAt(f,cx,cy){const v=E.view,s2=Math.min(40,Math.max(0.2,v.s*f)),k=s2/v.s;v.x=cx-(cx-v.x)*k;v.y=cy-(cy-v.y)*k;v.s=s2}
+  cv.onpointerdown=e=>{if(!E||!E.img)return;cv.setPointerCapture(e.pointerId);const b=cv.getBoundingClientRect(),p=[e.clientX-b.left,e.clientY-b.top];P.set(e.pointerId,p);moved=0;drag=null;
+    if(P.size===1){let bd=30;PTS.forEach(q=>{const u=E.pts[q[0]];if(!u)return;const d=Math.hypot(u[0]*E.view.s+E.view.x-p[0],u[1]*E.view.s+E.view.y-p[1]);if(d<bd){bd=d;drag=q[0]}});if(drag){E.act=drag;calDraw()}}
+    else if(P.size===2){drag=null;const[a,c]=[...P.values()];pd=Math.hypot(a[0]-c[0],a[1]-c[1])}};
+  cv.onpointermove=e=>{const o=P.get(e.pointerId);if(!o||!E)return;const b=cv.getBoundingClientRect(),p=[e.clientX-b.left,e.clientY-b.top],dx=p[0]-o[0],dy=p[1]-o[1];o[0]=p[0];o[1]=p[1];
+    if(P.size===1){moved+=Math.abs(dx)+Math.abs(dy);if(drag){E.pts[drag]=toImg(p);if(E.auto)E.auto.edited=true;loupe(E.pts[drag]);calDraw()}else if(moved>8){E.view.x+=dx;E.view.y+=dy;calDraw()}}
+    else if(P.size===2){moved+=99;const[a,c]=[...P.values()],d=Math.hypot(a[0]-c[0],a[1]-c[1]);if(pd)zoomAt(d/pd,(a[0]+c[0])/2,(a[1]+c[1])/2);pd=d;calDraw()}};
+  cv.onpointerup=e=>{const o=P.get(e.pointerId);if(!o)return;const n=P.size;P.delete(e.pointerId);pd=0;$("calLp").style.display="none";
+    if(n===1&&moved<8&&!drag){const id=E.act;E.pts[id]=toImg(o);if(E.auto)E.auto.edited=true;
+      const nx=PTS.map(q=>q[0]).find(k=>COR.includes(k)&&!E.pts[k]);if(nx&&COR.includes(id))E.act=nx;calDraw()}};
+  cv.onpointercancel=e=>{P.delete(e.pointerId);$("calLp").style.display="none"};
+  cv.onwheel=e=>{e.preventDefault();const b=cv.getBoundingClientRect();zoomAt(e.deltaY<0?1.2:1/1.2,e.clientX-b.left,e.clientY-b.top);calDraw()};
+  $("calType").onchange=()=>{if(E){E.type=$("calType").value;calDraw()}};
+  $("calClr").onclick=()=>{if(E){E.pts={};E.act="c0";E.auto=null;calDraw()}};
+  $("calAuto").onclick=calAuto;
+  $("calSwap").onclick=()=>{if(!E)return;const n={};for(const k in E.pts)n[SWAP[k]]=E.pts[k];E.pts=n;calDraw()};
+  $("calT").oninput=()=>{if(E&&E.v.duration)E.v.currentTime=$("calT").value/1000*E.v.duration};
+  $("calZ").onclick=()=>{if(E){fitView();calDraw()}};
+  $("calCancel").onclick=()=>{$("cal").classList.remove("on");E=null};
+  $("calSave").onclick=async()=>{
+    if(!E||!E.r){toast("모서리 4개를 모두 찍어 주세요.");return}
+    const fc=document.createElement("canvas"),k=Math.min(1,640/E.w);fc.width=Math.round(E.w*k);fc.height=Math.round(E.h*k);fc.getContext("2d").drawImage(E.img,0,0,fc.width,fc.height);
+    const c=makeCalib(E.r,E.pts,E.type,E.w,E.h,E.auto,fc.toDataURL("image/jpeg",.7));
+    try{await saveCalib(c)}catch(err){toast("저장하지 못했어요. 저장 공간을 확인해 주세요.",4000);return}
+    calib=c;$("cal").classList.remove("on");E=null;renderCalib();overlayRedraw&&overlayRedraw();toast("코트 보정을 저장했어요. 신뢰도: "+c.lvTxt,4000)}
+})();
 
 /* ---------- 시작 ---------- */
 openDB().then(refreshLists).catch(()=>{toast("이 브라우저에서는 영상 저장을 사용할 수 없어요.",4500)});
