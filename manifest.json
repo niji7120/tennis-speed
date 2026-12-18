@@ -1,9 +1,19 @@
 {
-  "name": "테니스 스코어보드",
-  "short_name": "스코어보드",
-  "start_url": "/tennis-scoreboard/",
-  "display": "fullscreen",
-  "background_color": "#050810",
-  "theme_color": "#050810",
-  "orientation": "landscape"
+  "name": "NIJI TENNIS SPEED",
+  "short_name": "NIJI SPEED",
+  "description": "테니스 서브 속도 및 자세 분석 앱",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#070b14",
+  "theme_color": "#070b14",
+  "icons": [
+    {
+      "src": "icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
 }
