@@ -1,711 +1,895 @@
-
 <!DOCTYPE html>
 <html lang="ko">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-fullscreen">
-<link rel="manifest" href="manifest.json">
-<title>테니스 스코어보드</title>
-<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Oswald:wght@300;400;600;700&display=swap" rel="stylesheet">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#070b14">
+<title>NIJI TENNIS SPEED</title>
 <style>
-* { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
-
-:root {
-  --bg: #050810;
-  --gold: #ffd84d;
-  --blue: #1a6bff;
-  --red: #ff4f4f;
-  --green: #00a651;
-  --dim: #7a7aaa;
-  --white: #ffffff;
-  --panel-bg: rgba(5,8,20,0.99);
+:root{
+  --bg:#070b14;
+  --bg-grad:radial-gradient(circle at 50% 0%, #14223d 0%, #070b14 65%);
+  --card:rgba(16, 25, 43, 0.72);
+  --card-solid:#10192b;
+  --elevated:#182540;
+  --line:rgba(255, 255, 255, 0.08);
+  --line-strong:rgba(255, 255, 255, 0.16);
+  --text:#f8fafc;
+  --sub:#94a3b8;
+  --acc:#38bdf8;
+  --acc-glow:rgba(56, 189, 248, 0.25);
+  --lime:#a3e635;
+  --ok:#34d399;
+  --warn:#fbbf24;
+  --bad:#fb7185;
+  --sb:env(safe-area-inset-bottom,0px);
+  --st:env(safe-area-inset-top,0px);
+  --radius:20px;
 }
-
-/* 가로 모드 강제 */
-#rotate-msg { display:none !important; }
-
-@media (orientation: portrait) {
-  body {
-    transform: rotate(90deg);
-    transform-origin: left top;
-    width: 100vh;
-    height: 100vw;
-    overflow: hidden;
-    position: absolute;
-    top: 100%;
-    left: 0;
-  }
-}
-
-html, body {
-  width:100%; height:100%;
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{
   background:var(--bg);
-  color:var(--white);
-  font-family:'Bebas Neue', sans-serif;
-  overflow:hidden;
+  background-image:var(--bg-grad);
+  background-attachment:fixed;
+  color:var(--text);
+  font-family:"Pretendard","Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;
+  line-height:1.5;
+  letter-spacing:-0.01em;
+  -webkit-font-smoothing:antialiased;
 }
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;transition:transform .12s ease, background-color .15s ease, border-color .15s ease, opacity .15s ease}
+button:active:not(:disabled){transform:scale(0.97)}
+svg.i{width:20px;height:20px;stroke:currentColor;stroke-width:1.9;fill:none;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+.app{display:flex;min-height:100%}
 
-/* ─── 메인 화면 ─── */
-#main {
-  width:100vw; height:100vh;
-  display:flex; flex-direction:column;
-  position:relative; cursor:pointer; user-select:none;
+/* 하단 / 사이드 메뉴 */
+nav{
+  position:fixed;z-index:20;left:0;right:0;bottom:0;
+  display:flex;
+  background:rgba(10, 16, 29, 0.82);
+  backdrop-filter:blur(18px);
+  -webkit-backdrop-filter:blur(18px);
+  border-top:1px solid var(--line);
+  padding:6px 6px calc(6px + var(--sb));
 }
-#main::before {
-  content:''; position:absolute; inset:0;
-  background-image:
-    linear-gradient(rgba(0,82,204,0.04) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(0,82,204,0.04) 1px, transparent 1px);
-  background-size:60px 60px; pointer-events:none;
+nav button{
+  flex:1;padding:8px 2px;border-radius:14px;
+  font-size:11px;font-weight:600;color:var(--sub);
+  display:flex;flex-direction:column;align-items:center;gap:4px;
 }
+nav button.on{color:var(--text);background:rgba(56,189,248,0.12)}
+nav button.on svg.i{color:var(--acc)}
+.brand{display:none}
 
-/* 상단 바 */
-#top-bar {
-  display:flex; align-items:center; justify-content:center;
-  height:8vh; border-bottom:1px solid #0d1020;
-  flex-shrink:0; z-index:1; position:relative;
+/* 메인 영역 */
+main{
+  flex:1;width:100%;
+  padding:calc(20px + var(--st)) 16px calc(98px + var(--sb));
+  max-width:1080px;margin:0 auto;
 }
-#match-title {
-  font-family:'Oswald',sans-serif; font-size:clamp(13px,2.2vh,20px);
-  color:var(--gold); letter-spacing:4px; font-weight:600;
-}
-/* 현재 세트 게임 스코어 — 상단 우측 */
-#set-display {
-  position:absolute; right:3vw; top:50%; transform:translateY(-50%);
-  font-family:'Oswald',sans-serif; font-size:clamp(16px,3vh,28px);
-  color:var(--dim); letter-spacing:2px;
-}
-#set-display span { color:var(--white); font-weight:700; font-size:clamp(22px,4vh,38px); }
+.view{display:none;animation:fadeIn .22s ease}
+.view.on{display:block}
+@keyframes fadeIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
 
-/* ─── 메인 점수 영역 ─── */
-#score-area {
-  flex:1; display:flex; align-items:center; justify-content:center;
-  gap:0; z-index:1; position:relative;
+.page-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
+h1{font-size:24px;font-weight:800;letter-spacing:-0.02em}
+.badge{
+  display:inline-flex;align-items:center;gap:6px;
+  font-size:12px;font-weight:700;color:var(--acc);
+  background:rgba(56,189,248,0.12);
+  border:1px solid rgba(56,189,248,0.28);
+  padding:5px 12px;border-radius:99px;
 }
+h2{font-size:17px;font-weight:700;margin-bottom:12px;letter-spacing:-0.01em}
 
-.player-block {
-  flex:1; display:flex; flex-direction:column;
-  align-items:center; justify-content:center;
-  height:100%; position:relative; transition:background 0.3s;
+.card{
+  background:var(--card);
+  backdrop-filter:blur(14px);
+  -webkit-backdrop-filter:blur(14px);
+  border:1px solid var(--line);
+  border-radius:var(--radius);
+  padding:20px;margin-bottom:14px;
+  box-shadow:0 12px 32px rgba(0,0,0,0.28);
 }
-.player-block.serving { background:rgba(173,255,47,0.03); }
+.muted{color:var(--sub);font-size:13.5px;line-height:1.55}
+.notice{
+  display:flex;align-items:flex-start;gap:10px;
+  background:rgba(56,189,248,0.08);
+  border:1px solid rgba(56,189,248,0.22);
+  border-radius:16px;padding:14px 16px;
+  font-size:13.5px;color:#dbeafe;margin-bottom:16px;line-height:1.55;
+}
+.notice svg.i{color:var(--acc);margin-top:2px}
+.notice b{color:#fff}
 
-/* 서브 표시 */
-.serve-dot {
-  width:clamp(24px,4vh,44px); height:clamp(24px,4vh,44px);
-  border-radius:50%; background:transparent; border:3px solid var(--dim);
-  position:absolute; top:12%; transition:all 0.3s;
+/* 홈 속도 계기판 */
+.hero{
+  position:relative;overflow:hidden;
+  text-align:center;padding:34px 16px 30px;
+  background:linear-gradient(160deg, rgba(22,38,68,0.85) 0%, rgba(10,17,32,0.92) 100%);
+  border:1px solid var(--line-strong);
 }
-.serve-dot.on {
-  background:radial-gradient(circle at 35% 35%, #eeff44, #aadd00);
-  border-color:transparent; box-shadow:0 0 20px rgba(180,255,0,0.9), 0 0 40px rgba(180,255,0,0.5);
-  animation:servePulse 1.4s ease-in-out infinite;
-}
-@keyframes servePulse {
-  0%,100% { box-shadow:0 0 16px rgba(180,255,0,0.7), 0 0 32px rgba(180,255,0,0.4); }
-  50%      { box-shadow:0 0 32px rgba(180,255,0,1), 0 0 64px rgba(180,255,0,0.7); }
-}
-
-/* 선수 이름 */
-.p-name {
-  font-size:clamp(18px,4.5vh,50px); letter-spacing:3px;
-  color:#fff; text-align:center; margin-bottom:0.5vh;
-  font-family:'Oswald',sans-serif; font-weight:700;
-  text-shadow:0 2px 12px rgba(0,0,0,0.9), 0 0 20px rgba(255,255,255,0.2);
-}
-
-/* 포인트 숫자 — 크고 굵게 */
-.p-pts {
-  font-size:clamp(90px,22vw,280px); line-height:0.85;
-  color:#fff; font-weight:900;
-  -webkit-text-stroke:3px #ffd84d;
-  text-shadow:0 0 30px rgba(255,255,255,0.9), 0 0 60px rgba(255,216,77,0.5), 0 4px 0 rgba(0,0,0,0.9);
-  transition:color 0.15s; letter-spacing:-2px;
-}
-.p-pts.deuce-ad {
-  color:#ffdd00; -webkit-text-stroke:3px rgba(255,140,0,0.8);
-  text-shadow:0 0 30px rgba(255,220,0,1), 0 0 80px rgba(255,140,0,0.8), 0 0 120px rgba(255,100,0,0.5), 0 4px 0 rgba(0,0,0,0.9);
-}
-
-/* 가운데 구분선 */
-#divider {
-  width:3px; height:60vh;
-  background:linear-gradient(to bottom, transparent, var(--gold) 20%, var(--gold) 80%, transparent);
-  opacity:0.5; flex-shrink:0;
-}
-
-/* 게임 스코어 (하단) */
-#game-row { display:none !important; }
-#game-row-ORIG {
-  display:flex; align-items:center; justify-content:center;
-  height:7vh; gap:6vw; flex-shrink:0; z-index:1;
-}
-.g-score {
-  font-size:clamp(28px,5.5vh,56px); color:#fff; letter-spacing:2px;
-  font-weight:900; text-shadow:0 0 15px rgba(255,255,255,0.5);
-}
-.g-label {
-  font-size:clamp(8px,1.2vh,12px); color:#aaaacc; letter-spacing:3px;
-  font-family:'Oswald',sans-serif; font-weight:400; text-align:center;
-}
-
-/* 탭 힌트 */
-#tap-hint {
-  position:absolute; bottom:2vh; left:50%; transform:translateX(-50%);
-  font-family:'Oswald',sans-serif; font-size:clamp(9px,1.3vh,13px);
-  color:var(--dim); letter-spacing:3px;
-  animation:blink 2.5s ease-in-out infinite;
-}
-@keyframes blink { 0%,100% { opacity:0.4; } 50% { opacity:0.9; } }
-
-/* 상태 메시지 */
-#status-msg {
-  position:absolute; top:10%; left:50%; transform:translateX(-50%);
-  font-size:clamp(11px,1.8vh,18px); color:var(--gold); letter-spacing:4px;
-  font-family:'Oswald',sans-serif; font-weight:300; white-space:nowrap;
-  opacity:0; transition:opacity 0.3s; pointer-events:none; z-index:5;
-}
-#status-msg.show { opacity:1; }
-
-/* ─── 컨트롤 패널 ─── */
-#ctrl-panel {
-  position:fixed; inset:0; z-index:50;
-  display:flex; flex-direction:column; align-items:center; justify-content:flex-end;
+.hero::before{
+  content:"";position:absolute;top:-60px;left:50%;transform:translateX(-50%);
+  width:280px;height:140px;
+  background:radial-gradient(ellipse, var(--acc-glow) 0%, transparent 70%);
   pointer-events:none;
 }
-#ctrl-backdrop {
-  position:absolute; inset:0; background:rgba(0,0,0,0.65);
-  backdrop-filter:blur(4px); opacity:0; transition:opacity 0.35s; pointer-events:none;
+.hero .lab{color:var(--sub);font-size:14px;font-weight:600;margin-bottom:8px;letter-spacing:.02em}
+.hero .big{
+  font-size:clamp(76px,24vw,136px);font-weight:800;line-height:0.95;
+  font-variant-numeric:tabular-nums;letter-spacing:-0.04em;
+  background:linear-gradient(180deg, #ffffff 30%, #94a3b8 100%);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
 }
-#ctrl-box {
-  position:relative; width:100%; max-width:900px;
-  background:var(--panel-bg); border-top:2px solid var(--blue);
-  border-radius:16px 16px 0 0; padding:16px 20px 24px;
-  transform:translateY(100%); transition:transform 0.4s cubic-bezier(0.32,0.72,0,1);
-  pointer-events:none; display:flex; flex-direction:column; gap:14px;
-}
-#ctrl-panel.open #ctrl-backdrop { opacity:1; pointer-events:all; }
-#ctrl-panel.open #ctrl-box { transform:translateY(0); pointer-events:all; }
-
-#close-handle {
-  width:40px; height:4px; background:var(--dim);
-  border-radius:2px; margin:0 auto 4px; cursor:pointer;
+.hero .unit{
+  display:inline-block;margin-top:10px;
+  font-size:15px;color:var(--acc);font-weight:800;letter-spacing:.08em;
+  background:rgba(56,189,248,0.12);padding:4px 14px;border-radius:99px;
 }
 
-/* 탭 */
-.tab-row {
-  display:flex; gap:6px; border-bottom:1px solid #1a1a2e; padding-bottom:10px;
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:16px}
+.mini{
+  background:var(--card);
+  border:1px solid var(--line);
+  border-radius:18px;padding:16px 8px;text-align:center;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  box-shadow:0 8px 24px rgba(0,0,0,0.22);
 }
-.tab-btn {
-  flex:1; font-family:'Oswald',sans-serif; font-size:clamp(11px,1.7vh,15px);
-  letter-spacing:1.5px; padding:8px 4px;
-  background:#0d0f1e; border:1px solid #1a1a2e; color:var(--dim);
-  border-radius:4px; cursor:pointer; transition:all 0.2s;
-}
-.tab-btn.active { background:var(--blue); border-color:var(--blue); color:#fff; }
+.mini .v{font-size:28px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-0.02em;line-height:1.15}
+.mini .l{font-size:12px;color:var(--sub);font-weight:600;margin-top:6px}
+.ring{width:62px;height:62px;display:block}
 
-.tab-content { display:none; }
-.tab-content.active { display:flex; flex-direction:column; gap:10px; }
+/* 버튼 */
+.btns{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:20px}
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  padding:17px 14px;border-radius:16px;
+  font-size:15.5px;font-weight:700;
+  background:var(--elevated);
+  border:1px solid var(--line-strong);
+  color:var(--text);text-align:center;
+  box-shadow:0 6px 18px rgba(0,0,0,0.22);
+}
+.btn:hover:not(:disabled){background:#203052}
+.btn.pri{
+  background:linear-gradient(135deg, #38bdf8 0%, #0284c7 100%);
+  color:#04111f;border-color:transparent;
+  box-shadow:0 8px 24px rgba(56,189,248,0.28);
+}
+.btn.pri:hover:not(:disabled){filter:brightness(1.06)}
+.btn.bad{
+  background:rgba(251,113,133,0.12);
+  border-color:rgba(251,113,133,0.35);
+  color:#fecdd3;
+  box-shadow:none;
+}
+.btn:disabled{opacity:.38;cursor:not-allowed}
+.btn.sm{padding:10px 14px;font-size:13.5px;border-radius:12px}
 
-/* 점수 탭 — 좌우 */
-.score-tab-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
-.p-ctrl {
-  background:#0d0f1e; border:1px solid #1a1a2e; border-radius:6px;
-  padding:12px; display:flex; flex-direction:column; gap:8px;
+/* 영상 목록 */
+.vlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px}
+.vitem{
+  background:var(--card);border:1px solid var(--line);
+  border-radius:16px;overflow:hidden;text-align:left;
+  box-shadow:0 8px 20px rgba(0,0,0,0.22);
+  display:flex;flex-direction:column;
 }
-.p-ctrl-name {
-  font-family:'Oswald',sans-serif; font-size:clamp(11px,1.6vh,15px);
-  letter-spacing:2px; color:var(--gold);
-}
-.p-ctrl-name.b { color:#5599ff; }
-.btn-group { display:flex; gap:6px; }
+.vitem:hover{border-color:var(--line-strong)}
+.vitem img,.vitem .noimg{width:100%;aspect-ratio:16/9;object-fit:cover;display:block;background:#0a101d}
+.vitem .noimg{display:flex;align-items:center;justify-content:center;color:var(--sub);font-size:12px}
+.vitem .t{padding:12px;font-size:12px;color:var(--sub)}
+.vitem .t b{display:block;color:var(--text);font-size:14px;font-weight:700;margin-bottom:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
-button {
-  font-family:'Oswald',sans-serif; letter-spacing:1px;
-  border:none; border-radius:4px; cursor:pointer;
-  transition:all 0.15s; font-weight:500;
-}
-button:active { transform:scale(0.94); }
+/* 표 & 태그 */
+table{width:100%;border-collapse:collapse;font-size:14px}
+td{padding:11px 4px;border-bottom:1px solid var(--line)}
+tr:last-child td{border-bottom:0}
+td:first-child{color:var(--sub);width:40%;font-weight:500}
+td:last-child{font-weight:600;text-align:right}
+video{width:100%;max-height:60vh;background:#000;border-radius:14px;display:block}
+.tag{display:inline-flex;align-items:center;padding:3px 10px;border-radius:99px;font-size:12px;font-weight:700;margin-left:6px}
+.t-ok{background:rgba(52,211,153,0.14);color:var(--ok)}
+.t-warn{background:rgba(251,191,36,0.14);color:var(--warn)}
+.t-bad{background:rgba(251,113,133,0.14);color:var(--bad)}
 
-.btn-pt {
-  flex:1; padding:clamp(9px,1.5vh,15px) 8px;
-  font-size:clamp(12px,1.7vh,16px);
-  background:var(--blue); color:#fff;
+/* 업로드 영역 */
+.drop{
+  background:var(--card);
+  border:1.5px dashed rgba(56,189,248,0.35);
+  border-radius:22px;padding:36px 20px;text-align:center;margin-bottom:14px;
 }
-.btn-pt:hover { background:#0066ff; }
+.drop-icon{
+  width:56px;height:56px;border-radius:18px;
+  background:rgba(56,189,248,0.12);color:var(--acc);
+  display:flex;align-items:center;justify-content:center;
+  margin:0 auto 14px;
+}
+.drop-icon svg.i{width:28px;height:28px}
+.bar{height:8px;background:rgba(255,255,255,0.08);border-radius:99px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg, #38bdf8, #a3e635);border-radius:99px;transition:width .25s ease}
 
-.btn-sm {
-  flex:1; padding:clamp(7px,1.1vh,11px) 6px;
-  font-size:clamp(10px,1.3vh,13px);
+/* 카메라 */
+#cam{position:fixed;inset:0;z-index:50;background:#000;display:none;flex-direction:column;padding-top:var(--st)}
+#cam.on{display:flex}
+#cam .top{display:flex;gap:8px;padding:12px;background:rgba(10,16,29,0.92);backdrop-filter:blur(12px);border-bottom:1px solid var(--line);flex-wrap:wrap;align-items:center;justify-content:center}
+#cam select{background:var(--elevated);color:#fff;border:1px solid var(--line-strong);border-radius:10px;padding:9px 12px;font:inherit;font-size:14px;font-weight:600}
+#cam .stage{flex:1;min-height:0;position:relative;background:#000}
+#cam video{width:100%;height:100%;max-height:none;object-fit:contain;border-radius:0}
+#cam .info{position:absolute;left:12px;right:12px;top:12px;font-size:13px;background:rgba(7,11,20,0.78);backdrop-filter:blur(8px);border:1px solid var(--line);border-radius:12px;padding:8px 12px;text-align:center}
+#cam .bot{padding:16px 16px calc(18px + var(--sb));display:flex;gap:18px;align-items:center;justify-content:center;background:rgba(10,16,29,0.92);border-top:1px solid var(--line)}
+.rec{width:76px;height:76px;border-radius:50%;border:3px solid #fff;display:flex;align-items:center;justify-content:center}
+.rec i{width:54px;height:54px;border-radius:50%;background:var(--bad);display:block;transition:.15s}
+.rec.on i{width:28px;height:28px;border-radius:6px}
+#toast{
+  position:fixed;left:50%;bottom:calc(96px + var(--sb));transform:translateX(-50%);
+  background:#f8fafc;color:#0f172a;padding:12px 20px;border-radius:14px;
+  font-size:14px;font-weight:700;z-index:99;display:none;max-width:90%;text-align:center;
+  box-shadow:0 12px 32px rgba(0,0,0,0.45);
 }
-.btn-ace { background:rgba(0,166,81,0.15); color:var(--green); border:1px solid var(--green); }
-.btn-ace:hover { background:rgba(0,166,81,0.3); }
-.btn-flt { background:rgba(255,59,59,0.1); color:var(--red); border:1px solid var(--red); }
-.btn-flt:hover { background:rgba(255,59,59,0.25); }
-.btn-undo { background:rgba(255,255,255,0.07); color:var(--white); border:1px solid #2a2a4a; }
-.btn-undo:hover { border-color:var(--white); }
-.btn-rst { background:rgba(255,59,59,0.07); color:var(--red); border:1px solid rgba(255,59,59,0.3); }
-.btn-rst:hover { background:rgba(255,59,59,0.2); }
-.btn-tb { background:rgba(201,168,76,0.12); color:var(--gold); border:1px solid rgba(201,168,76,0.4); }
-.btn-tb:hover { background:rgba(201,168,76,0.22); }
 
-/* 폴트 탭 */
-.fault-tab { display:flex; flex-direction:column; gap:12px; }
-.fault-info {
-  display:flex; align-items:center; gap:12px;
-  font-family:'Oswald',sans-serif; font-size:14px;
-  letter-spacing:1px; color:var(--dim);
+/* 플레이어 */
+.pl{background:var(--card-solid);border:1px solid var(--line);border-radius:20px;overflow:hidden;margin-bottom:14px;box-shadow:0 12px 32px rgba(0,0,0,0.3)}
+.pstage{position:relative;height:var(--ph,46vh);background:#000;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+.pzoom{position:absolute;inset:0;transform-origin:center}
+.pzoom video{width:100%;height:100%;max-height:none;object-fit:contain;border-radius:0;pointer-events:none}
+.pov{
+  position:absolute;left:12px;top:12px;
+  background:rgba(7,11,20,0.82);backdrop-filter:blur(8px);
+  border:1px solid var(--line);
+  padding:5px 10px;border-radius:8px;font-size:13px;font-weight:700;
+  font-variant-numeric:tabular-nums;pointer-events:none;
 }
-.fd { display:flex; gap:8px; }
-.fd-dot {
-  width:18px; height:18px; border-radius:50%; background:#1a1a2e; transition:background 0.2s;
+.pc{padding:14px 16px 18px}
+.pr{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:12px}
+.pr .lb{font-size:13px;color:var(--sub);min-width:66px;font-weight:600}
+.pr .lb b{color:#fff}
+.pb{
+  background:var(--elevated);border:1px solid var(--line);
+  border-radius:12px;padding:11px 12px;font-size:14.5px;font-weight:700;
+  min-width:48px;text-align:center;
 }
-.fd-dot.on { background:var(--red); box-shadow:0 0 8px var(--red); }
-.fault-btns { display:flex; gap:8px; }
+.pb.on{background:var(--acc);color:#04111f;border-color:var(--acc)}
+.pb:disabled{opacity:.35;cursor:not-allowed}
+.pb.grow{flex:1}
+.chip{
+  font-size:13px;font-weight:600;display:inline-flex;gap:6px;align-items:center;
+  background:var(--elevated);border:1px solid var(--line);border-radius:99px;padding:7px 12px;
+}
+.chip.off{opacity:.42}
+input[type=range]{width:100%;accent-color:var(--acc);height:28px;cursor:pointer}
+.pr input[type=range]{flex:1;min-width:120px}
+.pl.full{position:fixed;inset:0;z-index:60;border-radius:0;margin:0;display:flex;flex-direction:column;padding-top:var(--st)}
+.pl.full .pstage{height:auto;flex:1;min-height:0}
+.pl.full .pc{max-height:44vh;overflow:auto;padding-bottom:calc(16px + var(--sb))}
+.pl.full .hidefull{display:none}
 
-/* 설정 탭 */
-.setup-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
-.setup-item { display:flex; flex-direction:column; gap:4px; }
-.setup-item label {
-  font-family:'Oswald',sans-serif; font-size:11px; color:var(--dim);
-  letter-spacing:2px;
+/* 데스크톱 / 태블릿 레이아웃 */
+@media (min-width:900px){
+  nav{
+    top:0;bottom:auto;right:auto;width:236px;height:100vh;
+    flex-direction:column;border-top:0;border-right:1px solid var(--line);
+    padding:20px 14px;gap:4px;
+  }
+  nav button{
+    flex:0;flex-direction:row;gap:12px;
+    padding:13px 16px;font-size:15px;text-align:left;
+  }
+  .brand{
+    display:block;padding:8px 14px 22px;margin-bottom:10px;
+    font-weight:800;font-size:18px;letter-spacing:.02em;
+    border-bottom:1px solid var(--line);
+  }
+  .brand small{display:block;color:var(--acc);font-size:12px;font-weight:600;margin-top:3px;letter-spacing:0}
+  main{margin-left:236px;max-width:1100px;padding:34px 36px}
+  .wide{display:grid;grid-template-columns:1.25fr 1fr;gap:18px;align-items:start}
+  #cam .stage{max-width:1000px;margin:0 auto;width:100%}
+  #v-video .wide{grid-template-columns:1.75fr 1fr}
+  .pstage{height:var(--ph,58vh)}
 }
-.setup-item input {
-  background:#0d0f1e; border:1px solid #1a1a2e; color:var(--white);
-  font-family:'Oswald',sans-serif; font-size:clamp(13px,2vh,17px);
-  padding:9px 10px; border-radius:4px; letter-spacing:1px; outline:none;
-}
-.setup-item input:focus { border-color:var(--blue); }
-.setup-item.full { grid-column:1/-1; }
-.btn-apply {
-  width:100%; padding:11px; font-size:14px; letter-spacing:2px;
-  background:var(--blue); color:#fff; border-radius:4px;
-}
-.btn-apply:hover { background:#0066ff; }
-
-/* 위너 오버레이 */
-#winner-screen {
-  display:none; position:fixed; inset:0; background:rgba(0,0,0,0.93);
-  z-index:200; flex-direction:column; align-items:center; justify-content:center; gap:20px;
-}
-#winner-screen.show { display:flex; }
-.w-title { font-size:clamp(11px,2vh,18px); letter-spacing:6px; color:var(--dim); font-family:'Oswald',sans-serif; }
-.w-name { font-size:clamp(40px,10vw,100px); color:var(--gold); text-shadow:0 0 40px rgba(201,168,76,0.5); letter-spacing:4px; }
-.w-score { font-size:clamp(14px,2.5vh,24px); color:var(--dim); letter-spacing:4px; font-family:'Oswald',sans-serif; font-weight:300; }
-.btn-new {
-  padding:14px 40px; font-size:15px; background:var(--blue); color:#fff;
-  border-radius:4px; margin-top:10px; letter-spacing:2px; cursor:pointer;
-}
-.btn-new:hover { background:#0066ff; }
 </style>
 </head>
 <body>
+<div class="app">
+<nav id="nav">
+  <div class="brand">NIJI TENNIS<small>서브 속도 · 자세 정밀 분석</small></div>
+  <button data-v="home" class="on">
+    <svg class="i" viewBox="0 0 24 24"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 10v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V10"/></svg>
+    홈
+  </button>
+  <button data-v="serve">
+    <svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M5.6 5.6a9 9 0 0 1 0 12.8"/><path d="M18.4 5.6a9 9 0 0 0 0 12.8"/></svg>
+    서브 분석
+  </button>
+  <button data-v="video">
+    <svg class="i" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="M10 9l5 3-5 3V9z"/></svg>
+    영상 분석
+  </button>
+  <button data-v="pose">
+    <svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="5" r="2.5"/><path d="M12 8v6"/><path d="M7 11l5-1 5 1"/><path d="M9 21l3-7 3 7"/></svg>
+    자세 분석
+  </button>
+  <button data-v="records">
+    <svg class="i" viewBox="0 0 24 24"><path d="M4 20V10"/><path d="M10 20V4"/><path d="M16 20v-7"/><path d="M22 20H2"/></svg>
+    기록 관리
+  </button>
+  <button data-v="settings">
+    <svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.77 1 1.41 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+    설정
+  </button>
+</nav>
 
-<!-- 세로 모드 안내 -->
-<div id="rotate-msg" style="display:none;position:fixed;inset:0;background:#0a0d1a;z-index:9999;flex-direction:column;align-items:center;justify-content:center;gap:20px;color:#ffd84d;font-family:'Oswald',sans-serif;letter-spacing:3px;text-align:center;">
-  <div style="font-size:60px;">📱</div>
-  <div style="font-size:clamp(16px,4vw,24px);font-weight:700;">가로로 돌려주세요</div>
-  <div style="font-size:clamp(12px,2.5vw,16px);color:#7a7aaa;margin-top:8px;">ROTATE TO LANDSCAPE</div>
-</div>
-
-<!-- ══ 메인 화면 ══ -->
-<div id="main" onclick="handleMainTap(event)">
-
-  <!-- 상단 -->
-  <div id="top-bar">
-    <div id="match-title">🎾 동호인 테니스</div>
-    <div id="set-display">게임 <span id="top-g1">0</span> - <span id="top-g2">0</span></div>
+<main>
+<!-- 홈 -->
+<section class="view on" id="v-home">
+  <div class="page-head">
+    <h1>NIJI TENNIS SPEED</h1>
+    <span class="badge">1단계 준비됨</span>
   </div>
-
-  <!-- 상태 메시지 -->
-  <div id="status-msg"></div>
-
-  <!-- 메인 점수 -->
-  <div id="score-area">
-
-    <div class="player-block" id="pb1">
-      <div class="serve-dot on" id="sdot1"></div>
-      <div class="p-name" id="name1-d">선수 1</div>
-      <div class="p-pts" id="pts1-d">0</div>
-    </div>
-
-    <div id="divider"></div>
-
-    <div class="player-block" id="pb2">
-      <div class="serve-dot" id="sdot2"></div>
-      <div class="p-name" id="name2-d">선수 2</div>
-      <div class="p-pts" id="pts2-d">0</div>
-    </div>
-
+  <div class="notice">
+    <svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v4"/><path d="M12 16h.01"/></svg>
+    <div>지금은 <b>1단계</b>입니다. 영상 올리기·촬영·저장이 작동해요. 공 추적과 속도·자세 계산은 다음 단계에서 연결돼요.</div>
   </div>
-
-  <!-- 게임 스코어 (하단) -->
-  <div id="game-row">
-    <div style="text-align:right">
-      <div class="g-label">게임</div>
-      <div id="gsc1" class="g-score">0</div>
+  <div class="card hero">
+    <div class="lab">최근 서브 최고 속도</div>
+    <div class="big" id="hMax">--</div>
+    <div class="unit">KM/H</div>
+  </div>
+  <div class="grid3">
+    <div class="mini"><div class="v" id="hAvg">--</div><div class="l">평균 속도</div></div>
+    <div class="mini">
+      <svg class="ring" viewBox="0 0 64 64">
+        <circle cx="32" cy="32" r="26" fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="6"/>
+        <text x="32" y="38" text-anchor="middle" fill="#fff" font-size="17" font-weight="800" id="hPose">--</text>
+      </svg>
+      <div class="l">자세 점수</div>
     </div>
-    <div style="font-size:clamp(16px,3vh,30px);color:var(--dim)">—</div>
+    <div class="mini"><div class="v" id="hBest">--</div><div class="l">개인 최고</div></div>
+  </div>
+  <div class="btns">
+    <button class="btn pri" id="goUpload">
+      <svg class="i" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+      새 영상 분석
+    </button>
+    <button class="btn" id="goCam1">
+      <svg class="i" viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+      카메라 촬영
+    </button>
+  </div>
+  <h2>최근 분석 영상</h2>
+  <div class="vlist" id="recent"></div>
+</section>
+
+<!-- 서브 분석 -->
+<section class="view" id="v-serve">
+  <div class="page-head"><h1>서브 분석</h1></div>
+  <div class="drop">
+    <div class="drop-icon">
+      <svg class="i" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+    </div>
+    <p style="margin-bottom:14px;font-weight:600;font-size:15.5px">갤러리나 파일에서 서브 영상을 골라주세요</p>
+    <button class="btn pri" id="pickBtn" style="padding:15px 30px">영상 선택하기</button>
+    <input type="file" id="file" accept="video/*" hidden>
+    <p class="muted" style="margin-top:14px">MP4, MOV 등 지원 · 1GB 이하, 30초 이내 권장<br>120fps 이상 고속 촬영 영상을 권장해요</p>
+  </div>
+  <div class="btns">
+    <button class="btn" id="goCam2">
+      <svg class="i" viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+      직접 촬영하기
+    </button>
+    <button class="btn" id="goList">
+      <svg class="i" viewBox="0 0 24 24"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+      저장된 영상
+    </button>
+  </div>
+  <div class="card" id="prog" style="display:none">
+    <p id="progTxt" style="margin-bottom:10px;font-weight:600">영상 정보를 읽는 중…</p>
+    <div class="bar"><i id="progBar"></i></div>
+    <button class="btn sm" id="progCancel" style="margin-top:12px">취소</button>
+  </div>
+  <div id="sel"></div>
+</section>
+
+<!-- 영상 분석 -->
+<section class="view" id="v-video">
+  <div class="page-head"><h1>영상 분석</h1></div>
+  <div class="wide">
     <div>
-      <div class="g-label">게임</div>
-      <div id="gsc2" class="g-score">0</div>
+      <div class="card" id="player"><p class="muted">서브 분석에서 영상을 고르면 여기서 자세히 볼 수 있어요.</p></div>
+    </div>
+    <div>
+      <div class="notice">
+        <svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v4"/><path d="M12 16h.01"/></svg>
+        <div>프레임 이동·배속·확대·구간 반복이 작동해요. 관절·공 표시, 임팩트 이동, 비교는 <b>4~6단계</b>에서 연결돼요.</div>
+      </div>
+      <div class="card"><h2>분석 정보</h2><div id="vinfo" class="muted">영상을 선택하지 않았어요.</div></div>
     </div>
   </div>
+</section>
 
-  <div id="tap-hint">화면을 탭하면 메뉴가 열립니다</div>
+<!-- 자세 -->
+<section class="view" id="v-pose">
+  <div class="page-head"><h1>자세 분석</h1></div>
+  <div class="notice">
+    <svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v4"/><path d="M12 16h.01"/></svg>
+    <div>AI 자세 분석과 점수는 <b>6단계</b>에서 연결돼요. 아직 점수를 만들지 않습니다.</div>
+  </div>
+</section>
+
+<!-- 기록 -->
+<section class="view" id="v-records">
+  <div class="page-head"><h1>기록 관리</h1></div>
+  <div class="notice">
+    <svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v4"/><path d="M12 16h.01"/></svg>
+    <div>속도·자세 기록, 그래프, 파일 내보내기는 <b>7단계</b>에서 추가돼요. 지금은 저장된 영상을 관리할 수 있어요.</div>
+  </div>
+  <div class="vlist" id="allList"></div>
+</section>
+
+<!-- 설정 -->
+<section class="view" id="v-settings">
+  <div class="page-head"><h1>설정</h1></div>
+  <div class="card"><h2>저장 공간</h2><div id="storeInfo" class="muted">확인 중…</div></div>
+  <div class="card"><h2>개인정보 보호</h2><p class="muted">모든 영상은 이 기기 안에만 안전하게 저장되며, 외부 서버로 전송하지 않습니다.</p></div>
+  <button class="btn bad" id="wipe" style="width:100%">저장된 영상 모두 삭제</button>
+</section>
+</main>
 </div>
 
-<!-- ══ 컨트롤 패널 ══ -->
-<div id="ctrl-panel">
-  <div id="ctrl-backdrop" onclick="closePanel()"></div>
-  <div id="ctrl-box">
-    <div id="close-handle" onclick="closePanel()"></div>
-
-    <!-- 탭 버튼 (3개만: 점수, 폴트, 설정) -->
-    <div class="tab-row">
-      <button class="tab-btn active" onclick="switchTab('score')">🎾 점수</button>
-      <button class="tab-btn" onclick="switchTab('fault')">✖ 폴트</button>
-      <button class="tab-btn" onclick="switchTab('setup')">⚙ 설정</button>
-    </div>
-
-    <!-- 점수 탭 -->
-    <div class="tab-content active" id="tab-score">
-      <div class="score-tab-grid">
-        <!-- 선수 1 -->
-        <div class="p-ctrl" id="pctrl1">
-          <div class="p-ctrl-name" id="c-name1">선수 1</div>
-          <div class="btn-group">
-            <button class="btn-pt" onclick="addPoint(0);closePanel()">⚡ 포인트</button>
-          </div>
-          <div class="btn-group" id="srv-btns-1" style="display:none">
-            <button class="btn-sm btn-ace" onclick="addAce(0);closePanel()">🎯 에이스</button>
-            <button class="btn-sm btn-flt" onclick="addFault(0);closePanel()">폴트</button>
-          </div>
-        </div>
-        <!-- 선수 2 -->
-        <div class="p-ctrl" id="pctrl2">
-          <div class="p-ctrl-name b" id="c-name2">선수 2</div>
-          <div class="btn-group">
-            <button class="btn-pt" onclick="addPoint(1);closePanel()">⚡ 포인트</button>
-          </div>
-          <div class="btn-group" id="srv-btns-2" style="display:none">
-            <button class="btn-sm btn-ace" onclick="addAce(1);closePanel()">🎯 에이스</button>
-            <button class="btn-sm btn-flt" onclick="addFault(1);closePanel()">폴트</button>
-          </div>
-        </div>
-      </div>
-      <!-- 공통 버튼 -->
-      <div class="btn-group">
-        <button class="btn-sm btn-undo" onclick="undoPoint();closePanel()">↩ 되돌리기</button>
-        <button class="btn-sm btn-tb" onclick="setTiebreak();closePanel()">🔀 타이브레이크</button>
-        <button class="btn-sm btn-rst" onclick="resetMatch();closePanel()">↺ 초기화</button>
-      </div>
-    </div>
-
-    <!-- 폴트 탭 -->
-    <div class="tab-content" id="tab-fault">
-      <div class="fault-tab">
-        <div class="fault-info">
-          <span>현재 폴트</span>
-          <div class="fd">
-            <div class="fd-dot" id="fd1"></div>
-            <div class="fd-dot" id="fd2"></div>
-          </div>
-          <span style="margin-left:8px">더블폴트: <span id="df-cnt" style="color:var(--red)">0</span>회</span>
-        </div>
-        <div class="fault-btns">
-          <button class="btn-sm btn-flt" style="flex:1;padding:12px;font-size:14px" onclick="addFault(0);closePanel()">선수1 폴트</button>
-          <button class="btn-sm btn-flt" style="flex:1;padding:12px;font-size:14px" onclick="addFault(1);closePanel()">선수2 폴트</button>
-        </div>
-        <button class="btn-sm btn-undo" style="width:100%;padding:10px" onclick="resetFaults()">폴트 초기화</button>
-      </div>
-    </div>
-
-    <!-- 설정 탭 -->
-    <div class="tab-content" id="tab-setup">
-      <div class="setup-grid">
-        <div class="setup-item">
-          <label>선수 1 이름</label>
-          <input type="text" id="in-name1" value="선수 1" placeholder="선수 1 이름">
-        </div>
-        <div class="setup-item">
-          <label>선수 2 이름</label>
-          <input type="text" id="in-name2" value="선수 2" placeholder="선수 2 이름">
-        </div>
-        <div class="setup-item full">
-          <label>경기 제목</label>
-          <input type="text" id="in-title" value="동호인 테니스" placeholder="대회명 또는 경기명">
-        </div>
-      </div>
-      <button class="btn-apply" onclick="applySetup();closePanel()">✔ 적용하기</button>
-    </div>
-
+<!-- 카메라 -->
+<div id="cam">
+  <div class="top">
+    <select id="facing"><option value="environment">후면 카메라</option><option value="user">전면 카메라</option></select>
+    <select id="res"><option value="720">720p</option><option value="1080" selected>1080p</option><option value="2160">4K</option></select>
+    <select id="fps"><option value="30">30fps</option><option value="60">60fps</option><option value="120">120fps</option><option value="240">240fps</option></select>
+  </div>
+  <div class="stage">
+    <video id="camV" autoplay muted playsinline></video>
+    <div class="info" id="camInfo">카메라 연결 중…</div>
+  </div>
+  <div class="bot">
+    <button class="btn sm" id="camClose" style="padding:12px 18px">닫기</button>
+    <button class="rec" id="recBtn" aria-label="촬영 시작/종료"><i></i></button>
+    <div id="recTime" style="min-width:64px;font-variant-numeric:tabular-nums;font-weight:700;text-align:center">00:00</div>
   </div>
 </div>
-
-<!-- 위너 화면 -->
-<div id="winner-screen">
-  <div class="w-title">🏆 경기 승자</div>
-  <div class="w-name" id="w-name">-</div>
-  <div class="w-score" id="w-score"></div>
-  <button class="btn-new" onclick="resetMatch()">↺ 새 경기 시작</button>
-</div>
+<div id="toast"></div>
 
 <script>
-/* ─── 상수 ─── */
-const PTXT = ['0','15','30','40'];
+"use strict";
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function toast(m,ms=2600){const t=$("toast");t.textContent=m;t.style.display="block";clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.display="none",ms)}
+function fmtSize(b){return b>=1073741824?(b/1073741824).toFixed(2)+" GB":b>=1048576?(b/1048576).toFixed(1)+" MB":Math.round(b/1024)+" KB"}
+function fmtDate(t){const d=new Date(t);return (d.getMonth()+1)+"/"+d.getDate()+" "+String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0")}
 
-/* ─── 상태 ─── */
-let S = freshState();
+/* ---------- 화면 전환 ---------- */
+function show(v){
+  if(v!=="video")leavePlayer();
+  document.querySelectorAll(".view").forEach(e=>e.classList.toggle("on",e.id==="v-"+v));
+  document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("on",b.dataset.v===v));
+  window.scrollTo(0,0);
+  if(v==="settings")updateStorage();
+  if(v==="records")renderAll();
+}
+document.querySelectorAll("#nav button").forEach(b=>b.onclick=()=>show(b.dataset.v));
 
-function freshState() {
-  return {
-    serving: 0,
-    pts: [0, 0],
-    games: [0, 0],
-    deuce: false,
-    tb: false,
-    tbPts: [0, 0],
-    faults: 0,
-    dfs: 0,
-    over: false,
-    history: [],
+/* ---------- 저장소 (IndexedDB) ---------- */
+let db;
+function openDB(){return new Promise((ok,no)=>{
+  const r=indexedDB.open("nijiTennisSpeed",1);
+  r.onupgradeneeded=()=>{const d=r.result;d.createObjectStore("videos",{keyPath:"id"});d.createObjectStore("blobs",{keyPath:"id"})};
+  r.onsuccess=()=>{db=r.result;ok()};r.onerror=()=>no(r.error);
+})}
+function tx(stores,mode,fn){return new Promise((ok,no)=>{
+  const t=db.transaction(stores,mode);let res;
+  t.oncomplete=()=>ok(res);t.onerror=()=>no(t.error);t.onabort=()=>no(t.error);
+  res=fn(t);
+})}
+const getAll=()=>new Promise((ok,no)=>{const q=db.transaction("videos").objectStore("videos").getAll();q.onsuccess=()=>ok(q.result.sort((a,b)=>b.createdAt-a.createdAt));q.onerror=()=>no(q.error)});
+const getOne=(s,id)=>new Promise((ok,no)=>{const q=db.transaction(s).objectStore(s).get(id);q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)});
+async function saveVideo(meta,blob){
+  try{
+    await tx(["videos","blobs"],"readwrite",t=>{t.objectStore("videos").put(meta);t.objectStore("blobs").put({id:meta.id,blob})});
+    if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();
+    return true;
+  }catch(e){
+    toast("저장 공간이 부족해요. 설정에서 오래된 영상을 삭제해 주세요.",4500);return false;
+  }
+}
+async function delVideo(id){await tx(["videos","blobs"],"readwrite",t=>{t.objectStore("videos").delete(id);t.objectStore("blobs").delete(id)})}
+
+/* ---------- 영상 정보 읽기 ---------- */
+const COMMON=[24,25,30,48,50,60,90,100,120,144,240];
+function snapFps(x){
+  let best=null,bd=1e9;
+  for(const c of COMMON){const d=Math.abs(x-c)/c;if(d<bd){bd=d;best=c}}
+  if(bd<0.04)return best;
+  return Math.round(x);
+}
+function estimateFps(v,token){return new Promise(res=>{
+  if(!("requestVideoFrameCallback" in v))return res(null);
+  const times=[];let done=false;
+  const finish=()=>{
+    if(done)return;done=true;
+    try{v.pause()}catch(e){}
+    v.playbackRate=1;
+    const d=[];for(let i=1;i<times.length;i++){const x=times[i]-times[i-1];if(x>0)d.push(x)}
+    if(d.length<5)return res(null);
+    const s=[...d].sort((a,b)=>a-b),m=s[Math.floor(s.length/2)];
+    res({fps:snapFps(1/m),irregular:s[s.length-1]>m*1.8});
   };
+  const cb=(n,meta)=>{
+    if(token.cancel)return finish();
+    times.push(meta.mediaTime);
+    $("progBar").style.width=(40+Math.min(times.length,40)/40*55)+"%";
+    if(times.length>=40)finish();else v.requestVideoFrameCallback(cb);
+  };
+  v.requestVideoFrameCallback(cb);
+  v.muted=true;v.playbackRate=0.25;
+  try{v.currentTime=0}catch(e){}
+  v.play().catch(finish);
+  setTimeout(finish,5000);
+})}
+function thumbFrom(v){
+  try{
+    const c=document.createElement("canvas");const w=320;c.width=w;c.height=Math.round(w*v.videoHeight/v.videoWidth)||180;
+    c.getContext("2d").drawImage(v,0,0,c.width,c.height);return c.toDataURL("image/jpeg",.7);
+  }catch(e){return ""}
+}
+function readMeta(blob,token){return new Promise((ok,no)=>{
+  const url=URL.createObjectURL(blob);
+  const v=document.createElement("video");
+  v.muted=true;v.playsInline=true;v.preload="auto";v.setAttribute("playsinline","");
+  const clean=()=>URL.revokeObjectURL(url);
+  v.onerror=()=>{clean();no(new Error("이 브라우저에서 재생할 수 없는 영상이에요."))};
+  v.onloadedmetadata=async()=>{
+    $("progBar").style.width="20%";
+    const meta={width:v.videoWidth,height:v.videoHeight,duration:v.duration};
+    try{
+      v.currentTime=Math.min(0.3,v.duration/2||0);
+      await new Promise(r=>{v.onseeked=r;setTimeout(r,1500)});
+      meta.thumb=thumbFrom(v);
+    }catch(e){meta.thumb=""}
+    $("progBar").style.width="40%";
+    $("progTxt").textContent="프레임 속도(FPS)를 확인하는 중…";
+    const f=await estimateFps(v,token);
+    if(f){meta.fps=f.fps;meta.fpsNote=f.irregular?"프레임 간격이 일정하지 않아요. 프레임 누락 가능성이 있어요.":"";meta.fpsSrc="영상에서 추정"}
+    else{meta.fps=null;meta.fpsNote="이 브라우저에서는 FPS를 확인하지 못했어요.";meta.fpsSrc="확인 불가"}
+    clean();ok(meta);
+  };
+  v.src=url;
+})}
+
+/* ---------- FPS 안내 ---------- */
+function fpsAdvice(fps){
+  if(!fps)return ["t-warn","확인 불가","FPS를 확인하지 못해 정밀 속도 측정은 어려워요."];
+  if(fps>=240)return ["t-ok","최적",""+fps+"fps · 속도 측정에 가장 유리해요."];
+  if(fps>=120)return ["t-ok","권장",""+fps+"fps · 속도 측정에 적합해요."];
+  if(fps>=60)return ["t-warn","주의",""+fps+"fps · 정밀 측정에 한계가 있어요. 120fps 이상을 권장해요."];
+  return ["t-bad","경고",""+fps+"fps · 정밀 측정에 한계가 커요. 가능하면 120fps 이상으로 촬영해 주세요."];
 }
 
-/* ─── 패널 ─── */
-let panelOpen = false;
-
-function handleMainTap(e) {
-  if (panelOpen) return;
-  openPanel();
-}
-function openPanel() {
-  panelOpen = true;
-  document.getElementById('ctrl-panel').classList.add('open');
-  document.getElementById('tap-hint').style.display = 'none';
-  updateServeBtns();
-}
-
-function updateServeBtns() {
-  document.getElementById('srv-btns-1').style.display = S.serving === 0 ? 'flex' : 'none';
-  document.getElementById('srv-btns-2').style.display = S.serving === 1 ? 'flex' : 'none';
-}
-function closePanel() {
-  panelOpen = false;
-  document.getElementById('ctrl-panel').classList.remove('open');
-  document.getElementById('tap-hint').style.display = '';
-}
-function switchTab(name) {
-  const tabs = ['score','fault','setup'];
-  document.querySelectorAll('.tab-btn').forEach((b,i) => b.classList.toggle('active', tabs[i]===name));
-  document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
-  document.getElementById('tab-'+name).classList.add('active');
-}
-
-/* ─── 포인트 로직 ─── */
-function addPoint(p) {
-  if (S.over) return;
-  saveHist();
-  S.faults = 0;
-  updateFaultDots();
-
-  // 타이브레이크
-  if (S.tb) {
-    S.tbPts[p]++;
-    // 2점마다 서브 교대
-    if ((S.tbPts[0]+S.tbPts[1]) % 2 === 1) S.serving = 1-S.serving;
-    checkTBWin(p);
-    render(); return;
+/* ---------- 영상 선택/업로드 ---------- */
+let cur=null,curUrl=null,token={cancel:false};
+$("pickBtn").onclick=()=>$("file").click();
+$("progCancel").onclick=()=>{token.cancel=true;$("prog").style.display="none";toast("취소했어요.")};
+$("file").onchange=async e=>{
+  const f=e.target.files[0];e.target.value="";
+  if(!f)return;
+  if(f.size>2*1073741824){toast("2GB를 넘는 영상은 올릴 수 없어요. 짧게 잘라서 다시 시도해 주세요.",4500);return}
+  if(f.size>1073741824)toast("1GB가 넘는 큰 영상이에요. 느리거나 실패할 수 있어요.",4000);
+  token={cancel:false};const my=token;
+  $("prog").style.display="block";$("progBar").style.width="5%";$("progTxt").textContent="영상 정보를 읽는 중…";
+  $("sel").innerHTML="";
+  try{
+    const m=await readMeta(f,my);
+    if(my.cancel)return;
+    $("progBar").style.width="98%";
+    const meta={id:"v"+Date.now(),name:f.name||"영상",createdAt:Date.now(),source:"upload",size:f.size,...m};
+    const ok=await saveVideo(meta,f);
+    $("prog").style.display="none";
+    if(ok){await selectVideo(meta.id);refreshLists();toast("영상을 불러왔어요.")}
+  }catch(err){
+    if(my.cancel)return;
+    $("progTxt").textContent=err.message||"영상을 읽지 못했어요.";$("progBar").style.width="0";
+    toast("영상을 읽지 못했어요. 다른 영상으로 다시 시도해 주세요.",4000);
   }
+};
 
-  const o = 1-p;
+async function selectVideo(id){
+  const meta=await getOne("videos",id),b=await getOne("blobs",id);
+  if(!meta||!b){toast("영상을 찾을 수 없어요.");return}
+  cur=meta;
+  if(curUrl)URL.revokeObjectURL(curUrl);
+  curUrl=URL.createObjectURL(b.blob);
+  renderSelected();
+}
+function infoRows(m){
+  const [cls,lab,msg]=fpsAdvice(m.fps);
+  return `<table>
+  <tr><td>파일 이름</td><td>${esc(m.name)}</td></tr>
+  <tr><td>해상도</td><td>${m.width&&m.height?m.width+" × "+m.height:"확인 불가"}</td></tr>
+  <tr><td>길이</td><td>${m.duration&&isFinite(m.duration)?m.duration.toFixed(1)+"초":"확인 불가"}</td></tr>
+  <tr><td>FPS (${esc(m.fpsSrc||"")})</td><td>${m.fps?m.fps+" fps":"확인 불가"} <span class="tag ${cls}">${lab}</span></td></tr>
+  <tr><td>용량</td><td>${fmtSize(m.size||0)}</td></tr>
+  <tr><td>출처</td><td>${m.source==="camera"?"직접 촬영":"업로드"} · ${fmtDate(m.createdAt)}</td></tr></table>
+  <p class="muted" style="margin-top:10px">${esc(msg)}${m.fpsNote?"<br>"+esc(m.fpsNote):""}</p>
+  ${m.source==="upload"?'<p class="muted" style="margin-top:6px">※ 업로드 영상의 FPS는 브라우저로 추정한 값이에요. 4단계에서 다시 확인해요.</p>':""}`;
+}
+function renderSelected(){
+  if(!cur)return;
+  $("sel").innerHTML=`<div class="card"><video src="${curUrl}" controls playsinline></video></div>
+  <div class="card"><h2>영상 정보</h2>${infoRows(cur)}</div>
+  <button class="btn pri" id="startAnalyze" style="width:100%">분석 시작</button>`;
+  $("startAnalyze").onclick=()=>toast("공 추적·속도 계산은 4~5단계에서 연결돼요. 지금은 임의의 속도를 만들지 않아요.",4500);
+  initPlayer(curUrl,cur);
+  $("vinfo").innerHTML=infoRows(cur);
+}
 
-  // 노애드: 40-40 상태면 바로 게임 종료
-  if (S.deuce) {
-    winGame(p);
-    return;
+/* ---------- 2단계: 전문 영상 플레이어 ---------- */
+let pRAF=0;
+function leavePlayer(){
+  const v=$("pv");if(v)v.pause();
+  const pl=$("pl");if(pl&&pl.classList.contains("full")){pl.classList.remove("full");document.body.style.overflow=""}
+}
+document.addEventListener("keydown",e=>{if(e.key==="Escape"){const pl=$("pl");if(pl&&pl.classList.contains("full")){pl.classList.remove("full");document.body.style.overflow="";$("pfull").textContent="전체 화면"}}});
+function initPlayer(url,m){
+  cancelAnimationFrame(pRAF);
+  const fps=m.fps||30;
+  const fpsNote=!m.fps?"FPS를 확인하지 못해 30fps로 가정해서 프레임 번호를 계산해요.":(m.fpsSrc==="영상에서 추정"?"프레임 번호는 추정 FPS("+m.fps+") 기준 계산값이에요.":"");
+  $("player").innerHTML=`<div class="pl" id="pl">
+  <div class="pstage" id="pstage"><div class="pzoom" id="pzoom"><video id="pv" muted playsinline></video></div><div class="pov" id="pov">프레임 0</div></div>
+  <div class="pc">
+    <input type="range" id="ptl" min="0" max="1000" value="0">
+    <div class="muted" id="ptime" style="margin-top:2px">0.00 / 0.00초</div>
+    <div class="pr">
+      <button class="pb" id="pb10">-10</button><button class="pb" id="pb1">-1</button>
+      <button class="pb on grow" id="pplay">재생</button>
+      <button class="pb" id="pf1">+1</button><button class="pb" id="pf10">+10</button>
+    </div>
+    <div class="muted" style="margin-top:6px">숫자는 프레임 수예요. -1 / +1 은 꾹 누르면 계속 넘어가요.</div>
+    <div class="pr"><span class="lb">배속 <b id="spl">1.0x</b></span><button class="pb" id="spm">−</button><input type="range" id="spr" min="1" max="20" value="10"><button class="pb" id="spp">＋</button></div>
+    <div class="pr"><span class="lb">확대 <b id="zl">100%</b></span><button class="pb" id="zm">−</button><button class="pb" id="zp">＋</button><button class="pb" id="zr">초기화</button><span class="muted">두 손가락 확대 지원</span></div>
+    <div class="pr hidefull"><span class="lb">화면 크기</span><input type="range" id="psz" min="25" max="85" value="46"></div>
+    <div class="pr"><span class="lb">구간</span><button class="pb" id="pA">A 시작</button><button class="pb" id="pB">B 끝</button><button class="pb" id="pLoop">반복</button><button class="pb" id="pOnce">1회</button><button class="pb" id="pClr">해제</button></div>
+    <div class="muted" id="pAB" style="margin-top:6px">구간을 정하지 않았어요. 원하는 위치에서 A, B를 눌러요.</div>
+    <div class="pr"><span class="lb">표시</span>
+      <label class="chip"><input type="checkbox" id="oFrame" checked>프레임 번호</label>
+      <label class="chip off"><input type="checkbox" disabled>관절</label>
+      <label class="chip off"><input type="checkbox" disabled>공 중심</label>
+      <label class="chip off"><input type="checkbox" disabled>공 궤적</label>
+      <label class="chip off"><input type="checkbox" disabled>임팩트</label></div>
+    <div class="pr"><button class="pb" id="pfull">전체 화면</button><button class="pb" disabled>임팩트로 이동 (4단계)</button><button class="pb" disabled>원본/분석 비교 (4~6단계)</button></div>
+    ${fpsNote?`<div class="muted" style="margin-top:8px">${esc(fpsNote)}</div>`:""}
+  </div></div>`;
+  const pl=$("pl"),v=$("pv"),stage=$("pstage"),zoom=$("pzoom");
+  let dur=isFinite(m.duration)?m.duration:0,A=null,B=null,mode=null,z=1,tx=0,ty=0,sp=1;
+  const D=()=>{const d=isFinite(v.duration)&&v.duration>0?v.duration:dur;return d||0};
+  const fr=t=>Math.floor(t*fps+0.02);
+  function upd(){
+    if(!$("ptl"))return;
+    const t=v.currentTime,d=D(),total=Math.round(d*fps);
+    $("ptl").value=d?Math.round(t/d*1000):0;
+    $("ptime").textContent=t.toFixed(2)+" / "+d.toFixed(2)+"초"+(total?" · 전체 "+total+"프레임":"");
+    $("pov").textContent="프레임 "+fr(t);
   }
-
-  S.pts[p]++;
-
-  // 40-40 → 노애드 (다음 포인트가 게임 결정)
-  if (S.pts[0]===3 && S.pts[1]===3) {
-    S.deuce = true; S.pts=[3,3];
-    flashStatus('⚡ 노애드 — 결정 포인트!', 1800);
-    render(); return;
+  function tick(){
+    if(!$("ptl")||v.paused)return;
+    if(mode&&B!=null&&v.currentTime>=B){
+      if(mode==="loop")v.currentTime=A==null?0:A;
+      else{v.pause();v.currentTime=B}
+    }
+    upd();pRAF=requestAnimationFrame(tick);
   }
-  if (S.pts[p] >= 4) winGame(p); else render();
-}
-
-function winGame(p) {
-  S.games[p]++;
-  S.pts=[0,0]; S.deuce=false; S.faults=0;
-  S.serving = 1-S.serving;
-  checkSetWin(p);
-}
-
-function checkSetWin(p) {
-  const o=1-p, pg=S.games[p], og=S.games[o];
-  // 5-5 → 타이브레이크
-  if (pg===5 && og===5) {
-    S.tb=true; S.tbPts=[0,0];
-    flashStatus('🔀 타이브레이크!', 1800);
-    render(); return;
+  v.onplay=()=>{$("pplay").textContent="일시정지";cancelAnimationFrame(pRAF);pRAF=requestAnimationFrame(tick)};
+  v.onpause=()=>{if($("pplay"))$("pplay").textContent="재생";upd()};
+  v.onended=()=>{if(mode==="loop"){v.currentTime=A==null?0:A;v.play()}};
+  v.onseeked=upd;
+  v.onerror=()=>toast("영상을 재생하지 못했어요.");
+  v.onloadedmetadata=()=>{
+    if(v.duration===Infinity){
+      v.currentTime=1e101;
+      v.ontimeupdate=()=>{v.ontimeupdate=null;v.currentTime=0;upd()};
+    }
+    upd();
+  };
+  v.src=url;
+  const toggle=()=>{if(v.paused){if(D()&&v.currentTime>=D()-0.05)v.currentTime=A==null?0:A;v.play().catch(()=>{})}else v.pause()};
+  $("pplay").onclick=toggle;
+  $("ptl").oninput=()=>{const d=D();if(d){v.currentTime=$("ptl").value/1000*d;upd()}};
+  function step(n){
+    v.pause();
+    const d=D();let f=Math.max(0,fr(v.currentTime)+n),t=(f+0.5)/fps;
+    if(d&&t>=d)t=Math.max(0,d-0.5/fps);
+    v.currentTime=t;
   }
-  // 6게임 이상, 2게임차 → 세트 승리 (단, 5-5 이전만)
-  const won = (pg>=6 && pg-og>=2) || pg===7;
-  if (won) {
-    endMatch(p);
-  } else {
-    render();
+  function hold(id,n){
+    const b=$(id);let to=0,iv=0;
+    const stop=()=>{clearTimeout(to);clearInterval(iv)};
+    b.onpointerdown=e=>{e.preventDefault();step(n);to=setTimeout(()=>{iv=setInterval(()=>step(n),90)},400)};
+    b.onpointerup=stop;b.onpointerleave=stop;b.onpointercancel=stop;
   }
-}
-
-function checkTBWin(p) {
-  const o=1-p, pp=S.tbPts[p], op=S.tbPts[o];
-  if (pp>=7 && pp-op>=2) {
-    S.tb=false;
-    S.games[p]++;
-    endMatch(p);
+  hold("pb1",-1);hold("pf1",1);
+  $("pb10").onclick=()=>step(-10);$("pf10").onclick=()=>step(10);
+  /* 배속 */
+  function setSp(x){sp=Math.min(2,Math.max(0.1,Math.round(x*10)/10));v.playbackRate=sp;$("spl").textContent=sp.toFixed(1)+"x";$("spr").value=Math.round(sp*10)}
+  $("spm").onclick=()=>setSp(sp-0.1);$("spp").onclick=()=>setSp(sp+0.1);$("spr").oninput=()=>setSp($("spr").value/10);
+  v.onplaying=()=>{v.playbackRate=sp};
+  /* 확대·이동 */
+  function applyZ(){
+    const w=stage.clientWidth,h=stage.clientHeight,mx=(z-1)*w/2,my=(z-1)*h/2;
+    tx=Math.max(-mx,Math.min(mx,tx));ty=Math.max(-my,Math.min(my,ty));
+    zoom.style.transform=`translate(${tx}px,${ty}px) scale(${z})`;
+    $("zl").textContent=Math.round(z*100)+"%";
   }
-}
-
-function addFault(p) {
-  saveHist(); S.faults++;
-  updateFaultDots();
-  if (S.faults>=2) {
-    S.dfs++;
-    document.getElementById('df-cnt').textContent=S.dfs;
-    flashStatus('⚡ 더블 폴트!', 1800);
-    S.faults=0; updateFaultDots();
-    addPoint(1-S.serving);
-  } else {
-    flashStatus('폴트 — 2차 서브', 1400);
+  function setZ(n){z=Math.min(8,Math.max(1,n));if(z===1){tx=0;ty=0}applyZ()}
+  $("zp").onclick=()=>setZ(z*1.25);$("zm").onclick=()=>setZ(z/1.25);$("zr").onclick=()=>setZ(1);
+  stage.onwheel=e=>{e.preventDefault();setZ(z*(e.deltaY<0?1.15:1/1.15))};
+  const pts=new Map();let moved=0,pd=0;
+  stage.onpointerdown=e=>{stage.setPointerCapture(e.pointerId);pts.set(e.pointerId,{x:e.clientX,y:e.clientY});moved=0;if(pts.size===2){const [a,b]=[...pts.values()];pd=Math.hypot(a.x-b.x,a.y-b.y)}};
+  stage.onpointermove=e=>{
+    const p=pts.get(e.pointerId);if(!p)return;
+    const dx=e.clientX-p.x,dy=e.clientY-p.y;p.x=e.clientX;p.y=e.clientY;
+    if(pts.size===1){moved+=Math.abs(dx)+Math.abs(dy);if(z>1){tx+=dx;ty+=dy;applyZ()}}
+    else if(pts.size===2){moved+=99;const [a,b]=[...pts.values()],d=Math.hypot(a.x-b.x,a.y-b.y);if(pd)setZ(z*d/pd);pd=d}
+  };
+  stage.onpointerup=e=>{const was=pts.size;pts.delete(e.pointerId);pd=0;if(was===1&&moved<8)toggle()};
+  stage.onpointercancel=e=>{pts.delete(e.pointerId);pd=0};
+  /* 화면 크기·전체 화면 */
+  $("psz").oninput=()=>{pl.style.setProperty("--ph",$("psz").value+"vh");applyZ()};
+  $("pfull").onclick=()=>{
+    const on=pl.classList.toggle("full");
+    $("pfull").textContent=on?"전체 화면 닫기":"전체 화면";
+    document.body.style.overflow=on?"hidden":"";
+    setTimeout(applyZ,50);
+  };
+  /* 구간 */
+  const fmt=t=>t==null?"-":t.toFixed(2)+"초 (프레임 "+fr(t)+")";
+  function abInfo(){
+    $("pAB").textContent=(A==null&&B==null)?"구간을 정하지 않았어요. 원하는 위치에서 A, B를 눌러요.":"구간: 시작 "+fmt(A)+" ~ 끝 "+fmt(B)+(mode==="loop"?" · 반복 중":mode==="once"?" · 1회 재생":"");
+    $("pLoop").classList.toggle("on",mode==="loop");$("pOnce").classList.toggle("on",mode==="once");
   }
-}
-
-function addAce(p) { flashStatus('🎯 에이스!', 1200); addPoint(p); }
-
-function setTiebreak() {
-  if (S.tb || S.over) return;
-  S.tb=true; S.tbPts=[0,0];
-  S.games=[5,5];
-  render(); flashStatus('🔀 타이브레이크!', 1500);
-}
-
-function endMatch(p) {
-  S.over=true;
-  const n1=document.getElementById('in-name1').value||'선수 1';
-  const n2=document.getElementById('in-name2').value||'선수 2';
-  const names=[n1,n2];
-  document.getElementById('w-name').textContent=names[p];
-  document.getElementById('w-score').textContent=`${S.games[p]} - ${S.games[1-p]}`;
-  document.getElementById('winner-screen').classList.add('show');
-}
-
-/* ─── Undo / Reset ─── */
-function saveHist() {
-  S.history.push(JSON.stringify({
-    serving:S.serving, pts:[...S.pts],
-    games:[...S.games], deuce:S.deuce,
-    tb:S.tb, tbPts:[...S.tbPts],
-    faults:S.faults, dfs:S.dfs, over:S.over
-  }));
-}
-function undoPoint() {
-  if (!S.history.length) { flashStatus('되돌릴 기록 없음', 1000); return; }
-  const prev=JSON.parse(S.history.pop());
-  const hist=S.history;
-  Object.assign(S, prev);
-  S.games=[...prev.games];
-  S.history=hist;
-  render(); updateFaultDots();
-  document.getElementById('df-cnt').textContent=S.dfs;
-  flashStatus('↩ 되돌렸습니다', 1000);
-}
-function resetFaults() { S.faults=0; updateFaultDots(); }
-function resetMatch() {
-  S=freshState();
-  document.getElementById('winner-screen').classList.remove('show');
-  document.getElementById('df-cnt').textContent=0;
-  updateFaultDots();
-  render();
-}
-
-/* ─── 설정 적용 ─── */
-function applySetup() {
-  const n1=document.getElementById('in-name1').value||'선수 1';
-  const n2=document.getElementById('in-name2').value||'선수 2';
-  const title=document.getElementById('in-title').value||'동호인 테니스';
-  document.getElementById('name1-d').textContent=n1;
-  document.getElementById('name2-d').textContent=n2;
-  document.getElementById('c-name1').textContent=n1;
-  document.getElementById('c-name2').textContent=n2;
-  document.getElementById('match-title').textContent='🎾 '+title;
-}
-
-/* ─── 렌더링 ─── */
-function render() {
-  // 서브 표시
-  document.getElementById('sdot1').className='serve-dot'+(S.serving===0?' on':'');
-  document.getElementById('sdot2').className='serve-dot'+(S.serving===1?' on':'');
-  document.getElementById('pb1').className='player-block'+(S.serving===0?' serving':'');
-  document.getElementById('pb2').className='player-block'+(S.serving===1?' serving':'');
-
-  // 포인트 텍스트
-  let t0,t1,cls0='p-pts',cls1='p-pts';
-  if (S.tb) {
-    t0=S.tbPts[0]; t1=S.tbPts[1];
-  } else if (S.deuce) {
-    t0='40'; t1='40';
-    cls0+=' deuce-ad'; cls1+=' deuce-ad';
-  } else {
-    t0=PTXT[S.pts[0]]??'0';
-    t1=PTXT[S.pts[1]]??'0';
+  $("pA").onclick=()=>{const t=v.currentTime;if(B!=null&&t>=B){toast("시작은 끝보다 앞이어야 해요.");return}A=t;abInfo()};
+  $("pB").onclick=()=>{const t=v.currentTime;if(A!=null&&t<=A){toast("끝은 시작보다 뒤여야 해요.");return}B=t;abInfo()};
+  function run(md){
+    if(A==null&&B==null){toast("먼저 A, B 위치를 정해 주세요.");return}
+    mode=md;abInfo();v.currentTime=A==null?0:A;v.play().catch(()=>{});
   }
-
-  const p1e=document.getElementById('pts1-d');
-  const p2e=document.getElementById('pts2-d');
-  p1e.textContent=t0; p1e.className=cls0;
-  p2e.textContent=t1; p2e.className=cls1;
-
-  // 게임 스코어
-  document.getElementById('gsc1').textContent=S.games[0];
-  document.getElementById('gsc2').textContent=S.games[1];
-  document.getElementById('top-g1').textContent=S.games[0];
-  document.getElementById('top-g2').textContent=S.games[1];
+  $("pLoop").onclick=()=>run("loop");$("pOnce").onclick=()=>run("once");
+  $("pClr").onclick=()=>{A=B=null;mode=null;abInfo()};
+  $("oFrame").onchange=()=>{$("pov").style.display=$("oFrame").checked?"block":"none"};
+  setSp(1);applyZ();abInfo();
 }
 
-function updateFaultDots() {
-  document.getElementById('fd1').className='fd-dot'+(S.faults>=1?' on':'');
-  document.getElementById('fd2').className='fd-dot'+(S.faults>=2?' on':'');
+/* ---------- 목록 ---------- */
+function itemHTML(m){
+  return `<button class="vitem" data-id="${m.id}">${m.thumb?`<img src="${m.thumb}" alt="">`:'<div class="noimg">미리보기 없음</div>'}
+  <div class="t"><b>${esc(m.name)}</b>${fmtDate(m.createdAt)} · ${m.fps?m.fps+"fps":"fps?"}</div></button>`;
 }
-
-let statusTimer=null;
-function flashStatus(msg, dur=1500) {
-  const el=document.getElementById('status-msg');
-  el.textContent=msg; el.classList.add('show');
-  clearTimeout(statusTimer);
-  statusTimer=setTimeout(()=>el.classList.remove('show'), dur);
+async function refreshLists(){
+  const all=await getAll();
+  $("recent").innerHTML=all.length?all.slice(0,6).map(itemHTML).join(""):'<p class="muted" style="grid-column:1/-1;padding:12px 0">아직 영상이 없어요. 새 영상을 분석해 보세요.</p>';
+  bindItems($("recent"));
 }
-
-// 초기 렌더
-render();
-
-// 서비스워커 등록 (크롬 PWA 전체화면)
-if ("serviceWorker" in navigator) {
-  navigator.serviceWorker.register("/tennis-scoreboard/sw.js");
+async function renderAll(){
+  const all=await getAll();
+  $("allList").innerHTML=all.length?all.map(m=>itemHTML(m)).join(""):'<p class="muted" style="grid-column:1/-1;padding:12px 0">저장된 영상이 없어요.</p>';
+  bindItems($("allList"),true);
 }
+function bindItems(box,del){
+  box.querySelectorAll(".vitem").forEach(b=>b.onclick=async()=>{
+    await selectVideo(b.dataset.id);show("serve");
+  });
+  if(del)box.querySelectorAll(".vitem").forEach(b=>{
+    const x=document.createElement("button");x.textContent="삭제";x.className="btn sm bad";x.style.cssText="margin:0 12px 12px;padding:7px 10px";
+    x.onclick=async ev=>{ev.stopPropagation();if(confirm("이 영상을 삭제할까요?")){await delVideo(b.dataset.id);if(cur&&cur.id===b.dataset.id){cur=null;$("sel").innerHTML="";$("player").innerHTML='<p class="muted">영상을 선택하지 않았어요.</p>'}renderAll();refreshLists()}};
+    b.appendChild(x);
+  });
+}
+$("goUpload").onclick=()=>show("serve");
+$("goList").onclick=()=>show("records");
+$("goCam1").onclick=openCam;$("goCam2").onclick=openCam;
 
-// 주소창 자동 숨기기
-setTimeout(function() { window.scrollTo(0, 1); }, 300);
-window.addEventListener('orientationchange', function() {
-  setTimeout(function() { window.scrollTo(0, 1); }, 500);
-});
+/* ---------- 설정 ---------- */
+async function updateStorage(){
+  const all=await getAll();const used=all.reduce((s,m)=>s+(m.size||0),0);
+  let t=`저장된 영상 ${all.length}개 · ${fmtSize(used)}`;
+  if(navigator.storage&&navigator.storage.estimate){
+    const e=await navigator.storage.estimate();
+    if(e.quota){const left=e.quota-e.usage;t+=`<br>남은 공간 약 ${fmtSize(left)}`;if(left<300*1048576)t+=`<br><span class="tag t-bad" style="margin:6px 0 0">공간 부족</span> 오래된 영상을 삭제해 주세요.`}
+  }
+  $("storeInfo").innerHTML=t;
+}
+$("wipe").onclick=async()=>{
+  if(!confirm("저장된 영상을 모두 삭제할까요? 되돌릴 수 없어요."))return;
+  const all=await getAll();for(const m of all)await delVideo(m.id);
+  cur=null;$("sel").innerHTML="";refreshLists();updateStorage();toast("모두 삭제했어요.");
+};
+
+/* ---------- 카메라 ---------- */
+let stream=null,rec=null,chunks=[],recStart=0,recTimer=null,camShot="",camSet=null,starting=false;
+const DIM={720:[1280,720],1080:[1920,1080],2160:[3840,2160]};
+function pickMime(){
+  const l=["video/mp4;codecs=avc1","video/mp4","video/webm;codecs=vp9","video/webm;codecs=vp8","video/webm"];
+  return l.find(t=>window.MediaRecorder&&MediaRecorder.isTypeSupported(t))||"";
+}
+function stopStream(){if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}}
+async function openCam(){
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){toast("이 브라우저는 카메라 촬영을 지원하지 않아요. 영상 업로드를 이용해 주세요.",4500);return}
+  if(!window.MediaRecorder){toast("이 브라우저는 영상 녹화를 지원하지 않아요. 영상 업로드를 이용해 주세요.",4500);return}
+  $("cam").classList.add("on");
+  await startStream();
+}
+async function startStream(){
+  if(starting)return;starting=true;
+  stopStream();
+  $("camInfo").textContent="카메라 연결 중…";
+  const h=+$("res").value,[w,hh]=DIM[h],fps=+$("fps").value;
+  try{
+    stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:$("facing").value},width:{ideal:w},height:{ideal:hh},frameRate:{ideal:fps}}});
+    $("camV").srcObject=stream;
+    const tr=stream.getVideoTracks()[0];
+    const caps=tr.getCapabilities?tr.getCapabilities():{};
+    camSet=tr.getSettings();
+    limitOptions(caps);
+    const a=camSet.frameRate?Math.round(camSet.frameRate):null;
+    let t=`실제 촬영: ${camSet.width||"?"}×${camSet.height||"?"} · ${a?a+"fps":"fps 확인 불가"}`;
+    if(a&&a<fps-5)t+=`<br><span style="color:var(--warn)">${fps}fps를 요청했지만 이 기기는 ${a}fps로 촬영해요. 속도 측정에 한계가 있어요.</span>`;
+    else if(a&&a<120)t+=`<br><span style="color:var(--warn)">고속 촬영(120fps 이상)이 아니라서 속도 측정에 한계가 있어요.</span>`;
+    $("camInfo").innerHTML=t;
+  }catch(err){
+    $("camInfo").textContent=err.name==="NotAllowedError"?"카메라 사용이 허용되지 않았어요. 브라우저 설정에서 허용해 주세요.":"카메라를 열지 못했어요. ("+err.name+")";
+  }
+  starting=false;
+}
+function limitOptions(caps){
+  const maxF=caps.frameRate?caps.frameRate.max:30;
+  [...$("fps").options].forEach(o=>{const ok=+o.value<=Math.max(30,maxF+0.5);o.disabled=!ok;o.textContent=o.value+"fps"+(ok?"":" (지원 안 됨)")});
+  const maxH=caps.height?caps.height.max:1080;
+  [...$("res").options].forEach(o=>{const ok=+o.value<=maxH+0.5;o.disabled=!ok;o.textContent={720:"720p",1080:"1080p",2160:"4K"}[o.value]+(ok?"":" (지원 안 됨)")});
+}
+["facing","res","fps"].forEach(id=>$(id).onchange=()=>{if(rec&&rec.state==="recording"){toast("촬영 중에는 바꿀 수 없어요.");return}startStream()});
+$("camClose").onclick=()=>{
+  if(rec&&rec.state==="recording"){rec.stop();return}
+  closeCam();
+};
+function closeCam(){stopStream();$("cam").classList.remove("on");$("recTime").textContent="00:00"}
+$("recBtn").onclick=()=>{
+  if(rec&&rec.state==="recording"){rec.stop();return}
+  if(!stream){toast("카메라가 연결되지 않았어요.");return}
+  const mime=pickMime();
+  try{rec=new MediaRecorder(stream,{...(mime?{mimeType:mime}:{}),videoBitsPerSecond:12000000})}
+  catch(e){try{rec=new MediaRecorder(stream)}catch(e2){toast("녹화를 시작하지 못했어요.");return}}
+  chunks=[];
+  const cv=$("camV");try{const c=document.createElement("canvas");c.width=320;c.height=Math.round(320*cv.videoHeight/cv.videoWidth)||180;c.getContext("2d").drawImage(cv,0,0,c.width,c.height);camShot=c.toDataURL("image/jpeg",.7)}catch(e){camShot=""}
+  const setAtStart={...camSet};
+  rec.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
+  rec.onstop=async()=>{
+    clearInterval(recTimer);$("recBtn").classList.remove("on");
+    const dur=(Date.now()-recStart)/1000;
+    const type=rec.mimeType||mime||"video/webm";
+    const blob=new Blob(chunks,{type});
+    if(!blob.size){toast("촬영된 영상이 없어요.");return}
+    const ext=type.includes("mp4")?"mp4":"webm";
+    const meta={id:"v"+Date.now(),name:"촬영_"+fmtDate(Date.now()).replace(/[\/: ]/g,"")+"."+ext,createdAt:Date.now(),source:"camera",size:blob.size,
+      width:setAtStart.width||null,height:setAtStart.height||null,duration:dur,
+      fps:setAtStart.frameRate?Math.round(setAtStart.frameRate):null,fpsSrc:"카메라 설정값",fpsNote:"",thumb:camShot};
+    closeCam();
+    const ok=await saveVideo(meta,blob);
+    if(ok){await selectVideo(meta.id);refreshLists();show("serve");toast("촬영 영상을 저장했어요.")}
+  };
+  rec.start(1000);recStart=Date.now();$("recBtn").classList.add("on");
+  recTimer=setInterval(()=>{
+    const s=Math.floor((Date.now()-recStart)/1000);
+    $("recTime").textContent=String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0");
+    if(s>=60&&rec.state==="recording"){rec.stop();toast("60초가 되어 자동으로 종료했어요.")}
+  },250);
+};
+
+/* ---------- 시작 ---------- */
+openDB().then(refreshLists).catch(()=>{toast("이 브라우저에서는 영상 저장을 사용할 수 없어요.",4500)});
 </script>
 </body>
 </html>
