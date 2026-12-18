@@ -4,6 +4,13 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#070b14">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="NIJI SPEED">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
 <title>NIJI TENNIS SPEED</title>
 <style>
 :root{
@@ -72,14 +79,14 @@ main{
 .view.on{display:block}
 @keyframes fadeIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
 
-.page-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
+.page-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;gap:10px}
 h1{font-size:24px;font-weight:800;letter-spacing:-0.02em}
 .badge{
   display:inline-flex;align-items:center;gap:6px;
   font-size:12px;font-weight:700;color:var(--acc);
   background:rgba(56,189,248,0.12);
   border:1px solid rgba(56,189,248,0.28);
-  padding:5px 12px;border-radius:99px;
+  padding:5px 12px;border-radius:99px;white-space:nowrap;
 }
 h2{font-size:17px;font-weight:700;margin-bottom:12px;letter-spacing:-0.01em}
 
@@ -174,7 +181,7 @@ h2{font-size:17px;font-weight:700;margin-bottom:12px;letter-spacing:-0.01em}
   background:var(--card);border:1px solid var(--line);
   border-radius:16px;overflow:hidden;text-align:left;
   box-shadow:0 8px 20px rgba(0,0,0,0.22);
-  display:flex;flex-direction:column;
+  display:flex;flex-direction:column;cursor:pointer;
 }
 .vitem:hover{border-color:var(--line-strong)}
 .vitem img,.vitem .noimg{width:100%;aspect-ratio:16/9;object-fit:cover;display:block;background:#0a101d}
@@ -765,8 +772,8 @@ function initPlayer(url,m){
 
 /* ---------- 목록 ---------- */
 function itemHTML(m){
-  return `<button class="vitem" data-id="${m.id}">${m.thumb?`<img src="${m.thumb}" alt="">`:'<div class="noimg">미리보기 없음</div>'}
-  <div class="t"><b>${esc(m.name)}</b>${fmtDate(m.createdAt)} · ${m.fps?m.fps+"fps":"fps?"}</div></button>`;
+  return `<div class="vitem" role="button" tabindex="0" data-id="${m.id}">${m.thumb?`<img src="${m.thumb}" alt="">`:'<div class="noimg">미리보기 없음</div>'}
+  <div class="t"><b>${esc(m.name)}</b>${fmtDate(m.createdAt)} · ${m.fps?m.fps+"fps":"fps?"}</div></div>`;
 }
 async function refreshLists(){
   const all=await getAll();
@@ -888,8 +895,11 @@ $("recBtn").onclick=()=>{
   },250);
 };
 
-/* ---------- 시작 ---------- */
+/* ---------- 시작 & 홈 화면 앱 등록 ---------- */
 openDB().then(refreshLists).catch(()=>{toast("이 브라우저에서는 영상 저장을 사용할 수 없어요.",4500)});
+if("serviceWorker" in navigator){
+  window.addEventListener("load",()=>{navigator.serviceWorker.register("./sw.js").catch(()=>{})});
+}
 </script>
 </body>
 </html>
