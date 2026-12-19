@@ -127,6 +127,30 @@ input[type=range]{width:100%;accent-color:var(--acc);height:28px}
 #calLp{position:absolute;top:8px;width:120px;height:120px;border:2px solid #ff0;border-radius:10px;display:none;pointer-events:none;background:#000}
 #cal .bot{padding:8px 10px calc(10px + var(--sb));background:var(--navy);max-height:46vh;overflow:auto}
 #cal .bot .row{margin-bottom:8px}
+
+/* 원클릭 측정 */
+.ocs{display:flex;gap:8px;align-items:center;padding:5px 0;font-size:15px;color:var(--sub)}
+.ocs.on{color:#fff;font-weight:700}.ocs.ok{color:var(--ok)}
+.ocl{margin:6px 0 0 4px;font-size:13px;color:var(--sub);line-height:1.7}
+.ocgo{display:flex;gap:10px;margin-top:12px;flex-wrap:wrap}.ocgo .btn{flex:1;min-width:130px}
+/* 7·8단계 */
+html{-webkit-text-size-adjust:100%}
+button,select,input{touch-action:manipulation}
+body{overscroll-behavior-y:none}
+.tag.t-n{background:#1a2a55;color:#cfe0ff}
+.rrow{display:block;width:100%;text-align:left;background:var(--navy2);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:8px}
+.rrow .rl{display:flex;justify-content:space-between;gap:8px;margin-bottom:4px}
+.rrow .rl b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rrow .rc{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;align-items:center}
+.fsel,#tagM select,#tagM input{width:100%;background:var(--navy2);color:#fff;border:1px solid var(--line);border-radius:10px;padding:11px;font:inherit}
+#tagM{display:none;position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.72);align-items:flex-end;justify-content:center}
+#tagM.on{display:flex}
+#tagM .box{background:var(--navy);border:1px solid var(--line);border-radius:16px 16px 0 0;width:100%;max-width:520px;max-height:92vh;overflow:auto;padding:16px 16px calc(16px + var(--sb))}
+#tagM label{display:block;font-size:13px;color:var(--sub);margin:10px 0 4px}
+@media(max-width:380px){.mini .v{font-size:22px}.btn{font-size:15px}}
+@media print{nav,.noprint,#tagM,#toast,.btns,.rbtn{display:none!important}
+ body{background:#fff;color:#000}.card,.mini,.rrow{background:#fff!important;color:#000;border:1px solid #999}
+ .muted{color:#444}.view:not(.on){display:none}main{padding:0!important;margin:0!important}}
 </style>
 </head>
 <body>
@@ -145,7 +169,7 @@ input[type=range]{width:100%;accent-color:var(--acc);height:28px}
 <!-- 홈 -->
 <section class="view on" id="v-home">
   <h1>NIJI TENNIS SPEED</h1>
-  <div class="notice">지금은 <b>4단계</b>까지 됐어요. 영상 올리기·촬영·플레이어·코트 보정·공 추적은 작동해요. 속도·자세 계산은 다음 단계에서 연결돼서, 아직 속도는 표시되지 않아요.</div>
+  <div class="notice">지금은 <b>8단계</b>까지 됐어요. 속도·자세 기록은 <b>기록 관리</b>에서 그래프와 통계로 볼 수 있고, 설정에서 <b>홈 화면에 앱으로 설치</b>할 수 있어요. 아래 숫자는 신뢰도 "보통" 이상인 속도만 모아요.</div>
   <div class="card hero">
     <div class="lab">최근 서브 최고 속도</div>
     <div class="big" id="hMax">--</div>
@@ -154,7 +178,7 @@ input[type=range]{width:100%;accent-color:var(--acc);height:28px}
   <div class="grid3">
     <div class="mini"><div class="v" id="hAvg">--</div><div class="l">평균 속도 km/h</div></div>
     <div class="mini">
-      <svg class="ring" viewBox="0 0 64 64"><circle cx="32" cy="32" r="26" fill="none" stroke="#1f3166" stroke-width="7"/><text x="32" y="38" text-anchor="middle" fill="#fff" font-size="18" font-weight="800" id="hPose">--</text></svg>
+      <svg class="ring" viewBox="0 0 64 64"><circle cx="32" cy="32" r="26" fill="none" stroke="#1f3166" stroke-width="7"/><circle id="hRing" cx="32" cy="32" r="26" fill="none" stroke="#4da3ff" stroke-width="7" stroke-linecap="round" stroke-dasharray="0 163.4" transform="rotate(-90 32 32)"/><text x="32" y="38" text-anchor="middle" fill="#fff" font-size="18" font-weight="800" id="hPose">--</text></svg>
       <div class="l">자세 점수</div>
     </div>
     <div class="mini"><div class="v" id="hBest">--</div><div class="l">개인 최고 km/h</div></div>
@@ -193,9 +217,10 @@ input[type=range]{width:100%;accent-color:var(--acc);height:28px}
       <div class="card" id="player"><p class="muted">서브 분석에서 영상을 고르면 여기서 볼 수 있어요.</p></div>
     </div>
     <div>
-      <div class="notice">프레임 이동·배속·확대·구간 반복이 작동해요. 공 표시와 임팩트 이동은 4단계에서 작동해요. 관절 표시와 분석 영상 비교는 <b>6단계</b>에서 연결돼요.</div>
+      <div class="notice">프레임 이동·배속·확대·구간 반복·공 표시·임팩트 이동이 작동해요. 관절 표시는 자세 분석을 하면 켜져요. 원본/분석 영상 비교 버튼은 아직 연결 전이에요.</div>
       <div class="card"><h2>분석 정보</h2><div id="vinfo" class="muted">영상을 선택하지 않았어요.</div></div>
       <div class="card" id="calCard"><h2>코트 보정 (3단계)</h2><div id="calBody" class="muted">영상을 선택하지 않았어요.</div></div>
+      <div class="card" id="spCard"><h2>서브 속도 (5단계)</h2><div id="spBody" class="muted">영상을 선택하지 않았어요.</div></div>
       <div class="card" id="trCard"><h2>공 찾기·이동 궤적 (4단계)</h2><div id="trBody" class="muted">영상을 선택하지 않았어요.</div></div>
     </div>
   </div>
@@ -204,14 +229,23 @@ input[type=range]{width:100%;accent-color:var(--acc);height:28px}
 <!-- 자세 -->
 <section class="view" id="v-pose">
   <h1>자세 분석</h1>
-  <div class="notice">AI 자세 분석과 점수는 <b>6단계</b>에서 연결돼요. 아직 점수를 만들지 않습니다.</div>
+  <div class="card" id="poBox"><p class="muted">서브 분석에서 영상을 먼저 골라 주세요.</p></div>
 </section>
 
 <!-- 기록 -->
 <section class="view" id="v-records">
   <h1>기록 관리</h1>
-  <div class="notice">속도·자세 기록, 그래프, CSV 내보내기는 <b>7단계</b>에서 추가돼요. 지금은 저장된 영상을 관리할 수 있어요.</div>
-  <div class="vlist" id="allList"></div>
+  <div id="rcTop"></div>
+  <div class="card noprint"><h2>내보내기 · 백업</h2>
+    <div class="btns" style="grid-template-columns:1fr 1fr">
+      <button class="btn sm" id="rcCsv">📄 엑셀(CSV) 저장</button>
+      <button class="btn sm" id="rcPrt">🖨️ PDF로 저장</button>
+      <button class="btn sm" id="rcBak">💾 기록 백업</button>
+      <button class="btn sm" id="rcRes">📥 백업 불러오기</button>
+    </div>
+    <input type="file" id="rcFile" accept=".json,application/json" hidden>
+    <p class="muted" style="margin-top:8px">백업에는 속도·자세 점수·선수·메모가 들어가요. 영상 파일은 용량이 커서 빠져요. PDF는 인쇄 창에서 "PDF로 저장"을 고르세요.</p></div>
+  <div class="noprint"><h2>저장된 영상</h2><div class="vlist" id="allList"></div></div>
 </section>
 
 <!-- 설정 -->
@@ -219,7 +253,10 @@ input[type=range]{width:100%;accent-color:var(--acc);height:28px}
   <h1>설정</h1>
   <div class="card"><h2>저장 공간</h2><div id="storeInfo" class="muted">확인 중…</div></div>
   <div class="card"><h2>개인정보</h2><p class="muted">영상은 이 기기 안에만 저장돼요. 서버로 전송하지 않습니다.</p></div>
+  <div class="card"><h2>앱 설치 (홈 화면에 추가)</h2><p class="muted" id="instTxt"></p><button class="btn pri sm" id="instBtn" style="display:none;margin-top:10px">📲 앱 설치</button></div>
+  <div class="card"><h2>오프라인 사용</h2><p class="muted" id="offTxt">확인 중…</p></div>
   <button class="btn bad" id="wipe" style="width:100%">저장된 영상 모두 삭제</button>
+  <p class="muted" style="margin-top:8px">영상을 지워도 속도·자세 기록은 기록 관리에 남아요.</p>
 </section>
 </main>
 </div>
@@ -250,6 +287,17 @@ input[type=range]{width:100%;accent-color:var(--acc);height:28px}
     <div id="calChips" class="row"></div><div class="muted" id="calMsg" style="margin-bottom:8px"></div>
     <div class="row"><button class="btn" id="calCancel" style="flex:1;padding:12px">닫기</button><button class="btn pri" id="calSave" style="flex:2;padding:12px">저장</button></div></div>
 </div>
+<div id="tagM"><div class="box">
+  <h2 id="tmT">기록 편집</h2>
+  <label>선수</label><select id="tmP"></select>
+  <label>서브</label><select id="tmS"><option value="">미기록</option><option value="1">1차 서브</option><option value="2">2차 서브</option></select>
+  <label>코트 방향</label><select id="tmD"><option value="">미기록</option><option value="D">오른쪽 (듀스)</option><option value="A">왼쪽 (애드)</option></select>
+  <label>결과</label><select id="tmR"><option value="">미기록</option><option value="in">성공</option><option value="out">실패</option></select>
+  <label>서브 방향</label><select id="tmW"><option value="">미기록</option><option value="W">와이드</option><option value="B">바디</option><option value="T">T (센터)</option></select>
+  <label>메모</label><input id="tmM" maxlength="60" placeholder="예) 바람 강함">
+  <div class="row" style="margin-top:14px"><button class="btn pri" id="tmSave" style="flex:2;padding:14px">저장</button><button class="btn" id="tmClose" style="flex:1;padding:14px">닫기</button></div>
+  <div class="row" style="margin-top:10px"><button class="btn sm" id="tmOpen" style="flex:1">🎞️ 영상 열기</button><button class="btn sm bad" id="tmDel" style="flex:1">🗑 기록 삭제</button></div>
+</div></div>
 <div id="toast"></div>
 
 <script>
@@ -274,8 +322,8 @@ document.querySelectorAll("#nav button").forEach(b=>b.onclick=()=>show(b.dataset
 /* ---------- 저장소 (IndexedDB) ---------- */
 let db;
 function openDB(){return new Promise((ok,no)=>{
-  const r=indexedDB.open("nijiTennisSpeed",3);
-  r.onupgradeneeded=()=>{const d=r.result;for(const n of["videos","blobs","calib","track"])if(!d.objectStoreNames.contains(n))d.createObjectStore(n,{keyPath:"id"})};
+  const r=indexedDB.open("nijiTennisSpeed",6);
+  r.onupgradeneeded=()=>{const d=r.result;for(const n of["videos","blobs","calib","track","speed","pose","tags","players","hist"])if(!d.objectStoreNames.contains(n))d.createObjectStore(n,{keyPath:"id"})};
   r.onsuccess=()=>{db=r.result;ok()};r.onerror=()=>no(r.error);
 })}
 function tx(stores,mode,fn){return new Promise((ok,no)=>{
@@ -294,7 +342,7 @@ async function saveVideo(meta,blob){
     toast("저장 공간이 부족해요. 설정에서 오래된 영상을 삭제해 주세요.",4500);return false;
   }
 }
-async function delVideo(id){await tx(["videos","blobs","calib","track"],"readwrite",t=>{t.objectStore("track").delete(id);t.objectStore("videos").delete(id);t.objectStore("blobs").delete(id);t.objectStore("calib").delete(id+":A")})}
+async function delVideo(id){ocCancelFor(id);await tx(["videos","blobs","calib","track","speed","pose"],"readwrite",t=>{t.objectStore("pose").delete(id);t.objectStore("speed").delete(id);t.objectStore("track").delete(id);t.objectStore("videos").delete(id);t.objectStore("blobs").delete(id);t.objectStore("calib").delete(id+":A")})}
 
 /* ---------- 영상 정보 읽기 ---------- */
 const COMMON=[24,25,30,48,50,60,90,100,120,144,240];
@@ -397,11 +445,12 @@ $("file").onchange=async e=>{
 async function selectVideo(id){
   const meta=await getOne("videos",id),b=await getOne("blobs",id);
   if(!meta||!b){toast("영상을 찾을 수 없어요.");return}
-  cur=meta;
+  ocCancelAll();
+  cur=meta;calib=null;track=null;speedRes=null;poseData=null;
   if(curUrl)URL.revokeObjectURL(curUrl);
   curUrl=URL.createObjectURL(b.blob);
   renderSelected();
-  calib=(await getOne("calib",id+":A"))||null;track=(await getOne("track",id))||null;renderCalib();renderTrack();if(overlayRedraw)overlayRedraw();
+  calib=(await getOne("calib",id+":A"))||null;track=(await getOne("track",id))||null;speedRes=(await getOne("speed",id))||null;poseData=(await getOne("pose",id))||null;renderPose();renderCalib();renderTrack();renderSpeed();if(overlayRedraw)overlayRedraw();
 }
 function infoRows(m){
   const [cls,lab,msg]=fpsAdvice(m.fps);
@@ -419,8 +468,10 @@ function renderSelected(){
   if(!cur)return;
   $("sel").innerHTML=`<div class="card"><video src="${curUrl}" controls playsinline></video></div>
   <div class="card"><h2>영상 정보</h2>${infoRows(cur)}</div>
-  <button class="btn pri" id="startAnalyze" style="width:100%">▶ 분석 시작</button>`;
-  $("startAnalyze").onclick=()=>{show("video");runTrack()};
+  <button class="btn pri" id="startAnalyze" style="width:100%">⚡ 서브 속도 측정</button>
+  <div id="ocBox"></div>`;
+  $("startAnalyze").onclick=startOneClick;
+  renderOC();
   initPlayer(curUrl,cur);
   $("vinfo").innerHTML=infoRows(cur);
 }
@@ -456,7 +507,7 @@ function initPlayer(url,m){
     <div class="pr"><span class="lb">표시</span>
       <label class="chip"><input type="checkbox" id="oFrame" checked>프레임 번호</label>
       <label class="chip"><input type="checkbox" id="oCourt" checked>코트선</label>
-      <label class="chip off"><input type="checkbox" disabled>관절</label>
+      <label class="chip"><input type="checkbox" id="oJoint" checked>관절</label>
       <label class="chip"><input type="checkbox" id="oBall" checked>공 중심</label>
       <label class="chip"><input type="checkbox" id="oTrail" checked>공 궤적</label>
       <label class="chip"><input type="checkbox" id="oImp" checked>임팩트</label></div>
@@ -565,8 +616,9 @@ function initPlayer(url,m){
     if(!v.videoWidth)return;
     const s=Math.min(W/v.videoWidth,Hh/v.videoHeight)*dp,ox=(W*dp-v.videoWidth*s)/2,oy=(Hh*dp-v.videoHeight*s)/2;
     if(calib&&$("oCourt").checked){g.strokeStyle="#3ddc97";g.lineWidth=2*dp;drawCourtLines(g,calib.Hc,calib.type,(x,y)=>[ox+x*s,oy+y*s])}
-    if(track&&cur&&track.id===cur.id)drawTrack(g,fr(v.currentTime),x=>ox+x*s,y=>oy+y*s,dp,$("oBall").checked,$("oTrail").checked,$("oImp").checked)}
-  overlayRedraw=drawOv;$("oCourt").onchange=drawOv;v.addEventListener("loadeddata",drawOv);
+    if(track&&cur&&track.id===cur.id)drawTrack(g,fr(v.currentTime),x=>ox+x*s,y=>oy+y*s,dp,$("oBall").checked,$("oTrail").checked,$("oImp").checked);
+    if(poseData&&cur&&poseData.id===cur.id&&$("oJoint")&&$("oJoint").checked)drawPose(g,v.currentTime,x=>ox+x*v.videoWidth*s,y=>oy+y*v.videoHeight*s,dp)}
+  overlayRedraw=drawOv;$("oCourt").onchange=drawOv;$("oJoint").onchange=drawOv;v.addEventListener("loadeddata",drawOv);
   $("oFrame").onchange=()=>{$("pov").style.display=$("oFrame").checked?"block":"none"};
   setSp(1);applyZ();abInfo();
   const tok=++ovTok;(function L(){if(tok!==ovTok||!$("pcv"))return;drawOv();requestAnimationFrame(L)})();
@@ -583,7 +635,7 @@ async function refreshLists(){
   $("recent").innerHTML=all.length?all.slice(0,6).map(itemHTML).join(""):'<p class="muted">아직 영상이 없어요. 새 영상을 분석해 보세요.</p>';
   bindItems($("recent"));
 }
-async function renderAll(){
+async function renderVideos(){
   const all=await getAll();
   $("allList").innerHTML=all.length?all.map(m=>itemHTML(m)).join(""):'<p class="muted">저장된 영상이 없어요.</p>';
   bindItems($("allList"),true);
@@ -785,6 +837,216 @@ function detectCourt(img){
   const cs=[[x0,0],[x1,0],[x1,CT.L],[x0,CT.L]].map(c=>proj(pick.H,c[0],c[1]).slice(0,2));
   return{ok:true,score:best.s,type:best.ty,corners:cs}}
 /*CORE_END*/
+/*SPEED_START*/
+/* ---------- 5단계: 서브 속도 계산 (단일 카메라 · 중력+공기저항 물리 모델 맞춤) ---------- */
+const GRAV=9.81,BALL={A:0.003526,m:0.0577,rho:1.2},CD0=0.55;
+const dragK=cd=>0.5*BALL.rho*cd*BALL.A/BALL.m;
+function pxRay(p,u,v){const dc=[(u-p.cx)/p.f,(v-p.cy)/p.f,1];return[dot(p.R[0],dc),dot(p.R[1],dc),dot(p.R[2],dc)]}
+function rayHit(p,u,v,z){const d=pxRay(p,u,v);if(Math.abs(d[2])<1e-9)return null;const s=(z-p.C[2])/d[2];if(!(s>0))return null;return[p.C[0]+s*d[0],p.C[1]+s*d[1],z]}
+function camPix(p,X){const a=X[0]-p.C[0],b=X[1]-p.C[1],c=X[2]-p.C[2],R=p.R,
+  xc=R[0][0]*a+R[1][0]*b+R[2][0]*c,yc=R[0][1]*a+R[1][1]*b+R[2][1]*c,zc=R[0][2]*a+R[1][2]*b+R[2][2]*c;
+  if(!(zc>0.3))return null;return[p.cx+p.f*xc/zc,p.cy+p.f*yc/zc]}
+/* 공의 비행 계산: th=[x,y,z,vx,vy,vz] (임팩트 직후), ts=오름차순 시간(초) */
+function simulate(th,ts,k){
+  let x=th[0],y=th[1],z=th[2],vx=th[3],vy=th[4],vz=th[5],t=0;const out=[];
+  const ac=(a,b,c)=>{const s=k*Math.sqrt(a*a+b*b+c*c);return[-s*a,-s*b,-GRAV-s*c]};
+  for(const T of ts){
+    while(T-t>1e-9){const h=Math.min(0.004,T-t),a1=ac(vx,vy,vz),
+      v2x=vx+h/2*a1[0],v2y=vy+h/2*a1[1],v2z=vz+h/2*a1[2],a2=ac(v2x,v2y,v2z),
+      v3x=vx+h/2*a2[0],v3y=vy+h/2*a2[1],v3z=vz+h/2*a2[2],a3=ac(v3x,v3y,v3z),
+      v4x=vx+h*a3[0],v4y=vy+h*a3[1],v4z=vz+h*a3[2],a4=ac(v4x,v4y,v4z);
+      x+=h/6*(vx+2*v2x+2*v3x+v4x);y+=h/6*(vy+2*v2y+2*v3y+v4y);z+=h/6*(vz+2*v2z+2*v3z+v4z);
+      vx+=h/6*(a1[0]+2*a2[0]+2*a3[0]+a4[0]);vy+=h/6*(a1[1]+2*a2[1]+2*a3[1]+a4[1]);vz+=h/6*(a1[2]+2*a2[2]+2*a3[2]+a4[2]);t+=h}
+    out.push([x,y,z,vx,vy,vz])}
+  return out}
+function resid(th,P,k,pose){const S=simulate(th,P.map(p=>p.t),k),r=new Array(P.length*2);
+  for(let i=0;i<P.length;i++){const q=camPix(pose,S[i]);if(!q){r[2*i]=r[2*i+1]=1e3}else{r[2*i]=q[0]-P[i].x;r[2*i+1]=q[1]-P[i].y}}return r}
+const ss=r=>{let s=0;for(const x of r)s+=x*x;return s};
+const STEP=[0.01,0.01,0.01,0.05,0.05,0.05];
+function jac(th,P,k,pose){const cols=[];for(let j=0;j<6;j++){const a=th.slice(),b=th.slice();a[j]+=STEP[j];b[j]-=STEP[j];
+  const ra=resid(a,P,k,pose),rb=resid(b,P,k,pose);cols.push(ra.map((x,i)=>(x-rb[i])/(2*STEP[j])))}return cols}
+function normalEq(cols,r){const A=Array.from({length:6},()=>new Array(6).fill(0)),g=new Array(6).fill(0);
+  for(let a=0;a<6;a++){for(let b=a;b<6;b++){let s=0;const ca=cols[a],cb=cols[b];for(let i=0;i<ca.length;i++)s+=ca[i]*cb[i];A[a][b]=A[b][a]=s}
+    let s=0;for(let i=0;i<r.length;i++)s+=cols[a][i]*r[i];g[a]=s}return{A,g}}
+function lm(th0,P,k,pose,iters){
+  let th=th0.slice(),r=resid(th,P,k,pose),c=ss(r),lam=1e-3;
+  for(let it=0;it<iters;it++){
+    const cols=jac(th,P,k,pose),{A,g}=normalEq(cols,r);let ok=false;
+    for(let tr=0;tr<8;tr++){
+      const B=A.map((row,i)=>row.map((v,j)=>i===j?v*(1+lam)+1e-9:v)),d=gauss(B,g.map(x=>-x));
+      if(d){const t2=th.map((x,i)=>x+d[i]),r2=resid(t2,P,k,pose),c2=ss(r2);
+        if(c2<c){const imp=(c-c2)/(c+1e-9);th=t2;r=r2;c=c2;lam=Math.max(lam/4,1e-7);ok=true;if(imp<1e-8)it=iters;break}}
+      lam*=5}
+    if(!ok)break}
+  return{th,r,cost:c}}
+/* 서브로 말이 되는 값인지 확인. 문제가 있으면 이유를 돌려줌 */
+function plaus(th,P,k){
+  const sp=Math.hypot(th[3],th[4],th[5])*3.6;
+  if(!(th[2]>=0.9&&th[2]<=4.3))return"계산된 임팩트 높이가 "+th[2].toFixed(1)+"m라서 서브로는 맞지 않아요.";
+  if(!(sp>=25&&sp<=300))return"계산된 속도("+Math.round(sp)+"km/h)가 서브 범위를 벗어나요.";
+  for(const s of simulate(th,P.map(p=>p.t),k))if(s[2]<-0.25)return"공이 바닥 아래로 내려가는 것으로 계산돼요.";
+  return null}
+/* 여러 출발값으로 맞춰 보고 가장 잘 맞는 것부터 돌려줌 */
+function fitBest(sub,k,pose){
+  const a=sub[0],b=sub[sub.length-1],T=b.t-a.t,cand=[];if(!(T>0))return[];
+  for(const h0 of[1.8,2.3,2.8,3.3])for(const h1 of[0.2,0.8,1.5,2.4]){
+    const P0=rayHit(pose,a.x,a.y,h0),P1=rayHit(pose,b.x,b.y,h1);if(!P0||!P1)continue;
+    const th=[P0[0],P0[1],P0[2],1.08*(P1[0]-P0[0])/T,1.08*(P1[1]-P0[1])/T,(P1[2]-P0[2])/T+0.5*GRAV*T];
+    cand.push({th,c:ss(resid(th,sub,k,pose))})}
+  cand.sort((p,q)=>p.c-q.c);
+  return cand.slice(0,5).map(s=>lm(s.th,sub,k,pose,40)).sort((p,q)=>p.cost-q.cost)}
+/* 가장 긴 구간부터 맞춰 보고, 안 맞으면 뒤쪽(바운드·오추적)을 줄여 가며 다시 맞춤 */
+function fitWindow(obs,k,pose,pxS){
+  let why="";
+  for(let end=obs.length;end>=6;end--){
+    let sub=obs.slice(0,end),best=null;
+    for(const o of fitBest(sub,k,pose)){const w=plaus(o.th,sub,k);if(!w){best=o;break}why=w}
+    if(!best)continue;
+    let th=best.th,r=best.r;
+    for(let rep=0;rep<2&&sub.length>6;rep++){
+      const nr=sub.map((_,i)=>Math.hypot(r[2*i],r[2*i+1])),med=[...nr].sort((p,q)=>p-q)[nr.length>>1],lim=Math.max(5*pxS,3*med);
+      let wi=-1,wv=lim;nr.forEach((v,i)=>{if(v>wv){wv=v;wi=i}});if(wi<0)break;
+      sub=sub.filter((_,i)=>i!==wi);const o2=lm(th,sub,k,pose,30);th=o2.th;r=o2.r}
+    const rms=Math.sqrt(ss(r)/sub.length),w=plaus(th,sub,k);
+    if(w){why=w;continue}
+    if(rms/pxS<=3.5)return{th,r,sub,rms,end,dropped:obs.length-sub.length}
+    why="공의 움직임이 물리 모델과 잘 맞지 않아요(평균 "+(rms/pxS).toFixed(1)+"화소 어긋남)."}
+  return{fail:why||"공의 움직임을 물리 모델에 맞추지 못했어요."}}
+/* 속도 오차 추정: 맞춤 결과의 불확실성(공분산) → 속도(m/s) 표준편차 */
+function speedSigma(th,sub,k,pose,r,pxS){
+  const cols=jac(th,sub,k,pose),{A}=normalEq(cols,r),s2=Math.max((0.7*pxS)**2,ss(r)/(2*sub.length-6)),sp=Math.hypot(th[3],th[4],th[5]),
+    g=[0,0,0,th[3]/sp,th[4]/sp,th[5]/sp],inv=[];
+  for(let j=0;j<6;j++){const e=[0,0,0,0,0,0];e[j]=1;const x=gauss(A.map(q=>q.slice()),e);if(!x)return null;inv.push(x)}
+  let v=0;for(let i=3;i<6;i++)for(let j=3;j<6;j++)v+=g[i]*g[j]*inv[j][i];v*=s2;
+  return v>=0&&isFinite(v)?Math.sqrt(v):null}
+function measureSpeed(tr,cal){
+  const fail=why=>({ok:false,why});
+  if(!tr||!tr.ok)return fail("공 추적 결과가 없어서 계산할 수 없어요. 먼저 \"공 찾기\"가 성공해야 해요.");
+  if(!cal||!cal.pose)return fail("코트 보정이 없어서 실제 거리를 알 수 없어요. 코트 보정을 먼저 해 주세요.");
+  const fps=tr.fps;
+  if(!fps||tr.fpsKnown===false||/가정/.test(tr.fpsTxt||""))return fail("영상의 FPS를 확인하지 못했어요. 실제 시간 정보가 없는 영상은 속도를 계산하지 않아요.");
+  if(tr.fpsMeas&&Math.abs(tr.fpsMeas-fps)/fps>0.05)return fail("재생 시간표로 잰 FPS("+tr.fpsMeas.toFixed(1)+")가 기록된 FPS("+fps+")와 달라요. 프레임 시간을 믿을 수 없어 계산하지 않아요.");
+  if(Math.abs(cal.w-tr.w)>1||Math.abs(cal.h-tr.h)>1)return fail("코트 보정한 영상 크기("+cal.w+"×"+cal.h+")와 공을 추적한 영상 크기("+tr.w+"×"+tr.h+")가 달라요. 다시 보정해 주세요.");
+  const pts=tr.pts.slice().sort((a,b)=>a.f-b.f),hasImp=tr.impact!=null,fRef=hasImp?tr.impact:pts[0].f,
+    all=pts.filter(p=>p.f>=fRef),f0=all.length?all[0].f:fRef,pxS=Math.max(1,tr.w/640),
+    obs=all.map(p=>({f:p.f,t:(p.f-f0)/fps,x:p.x,y:p.y})).filter(o=>o.t<=0.7);
+  if(obs.length<6)return fail((hasImp?"임팩트 뒤로 공이 ":"공이 ")+obs.length+"프레임밖에 보이지 않아요. 최소 6프레임이 필요해요. 프레임이 높은(120fps 이상) 영상으로 다시 찍어 보세요.");
+  const W=fitWindow(obs,dragK(CD0),cal.pose,pxS);
+  if(W.fail)return fail("물리 모델로 공의 비행을 설명하지 못했어요: "+W.fail+" 임의의 속도를 만들지 않았어요.");
+  const th=W.th,sub=W.sub,s0=Math.hypot(th[3],th[4],th[5]),sig=speedSigma(th,sub,dragK(CD0),cal.pose,W.r,pxS);
+  if(sig==null)return fail("공의 움직임이 카메라 방향과 거의 같아서 거리를 구분할 수 없어요(속도 오차를 계산할 수 없음). 카메라를 코트 옆쪽에 두고 찍어 보세요.");
+  const sp2=[0.45,0.68].map(cd=>Math.hypot(...lm(th,sub,dragK(cd),cal.pose,25).th.slice(3))),
+    halfM=Math.max(Math.abs(sp2[0]-s0),Math.abs(sp2[1]-s0)),tot=Math.hypot(sig,halfM)*3.6,kmh=s0*3.6,rel=tot/kmh;
+  if(rel>0.35)return fail("계산은 됐지만 오차가 너무 커요(약 ±"+Math.round(2*tot)+"km/h). 이런 숫자는 내지 않아요. 카메라 위치를 바꿔 다시 찍어 보세요.");
+  const tEnd=sub[sub.length-1].t,dt=0.005,N=Math.max(2,Math.ceil(tEnd/dt)),ts=[];for(let i=0;i<=N;i++)ts.push(Math.min(tEnd,i*dt));
+  const S=simulate(th,ts,dragK(CD0)),cum=[0];for(let i=1;i<S.length;i++)cum.push(cum[i-1]+Math.hypot(S[i][0]-S[i-1][0],S[i][1]-S[i-1][1],S[i][2]-S[i-1][2]));
+  const sp=S.map(s=>Math.hypot(s[3],s[4],s[5])*3.6),segs=[];
+  for(let a=0;a<tEnd-1e-9;a+=0.05){const b=Math.min(tEnd,a+0.05);if(b-a<0.02&&segs.length)break;
+    const ia=Math.round(a/tEnd*N),ib=Math.round(b/tEnd*N);if(ib<=ia)continue;const ta=ts[ia],tb=ts[ib];
+    segs.push({t0:ta,t1:tb,f0:Math.round(f0+ta*fps),f1:Math.round(f0+tb*fps),kmh:(cum[ib]-cum[ia])/(tb-ta)*3.6})}
+  const dist=cum[N],avg=dist/tEnd*3.6,mx=Math.max(...sp);
+  /* 신뢰도 */
+  let lv=2;const why=[],cap=(n,m)=>{why.push((n===0?"❗ ":"⚠ ")+m);lv=Math.min(lv,n)};
+  if(fps<60)cap(0,fps+"fps는 너무 느려서 정밀 측정이 어려워요. 120fps 이상을 권장해요.");
+  else if(fps<120)cap(1,fps+"fps라 공이 프레임 사이에 멀리 움직여요. 120fps 이상이면 더 정확해요.");
+  else why.push("✔ "+fps+"fps로 촬영돼 시간 간격이 촘촘해요.");
+  const fpsOk=tr.fpsMeas&&Math.abs(tr.fpsMeas-fps)/fps<=0.05;
+  if(!fpsOk)cap(1,"재생 시간표로 FPS를 확인하지 못했어요. 기록된 FPS를 그대로 믿고 계산했어요.");
+  if(tr.dn&&tr.drops/tr.dn>0.1)cap(0,"프레임 누락이 많이 의심돼요("+tr.drops+"/"+tr.dn+"). 시간 계산이 틀릴 수 있어요.");
+  else if(tr.dn&&tr.drops/tr.dn>0.03)cap(1,"프레임 누락이 조금 의심돼요("+tr.drops+"/"+tr.dn+").");
+  if(cal.lvTag==="t-bad")cap(0,"코트 보정 신뢰도가 낮아요.");else if(cal.lvTag==="t-warn")cap(1,"코트 보정 신뢰도가 보통이에요.");else why.push("✔ 코트 보정 신뢰도가 높아요.");
+  if(tr.lv===0)cap(0,"공 추적 신뢰도가 낮아요.");else if(tr.lv===1)cap(1,"공 추적 신뢰도가 보통이에요.");
+  if(!hasImp)cap(0,"공을 치는 순간을 찾지 못해 추적 시작점부터 계산했어요. 임팩트 직후 속도가 아닐 수 있어요.");
+  const rn=W.rms/pxS;
+  if(rn>2.5)cap(0,"공 위치가 물리 모델과 평균 "+rn.toFixed(1)+"화소 어긋나요.");else if(rn>1.5)cap(1,"공 위치가 물리 모델과 평균 "+rn.toFixed(1)+"화소 어긋나요.");else why.push("✔ 공 위치가 물리 모델과 잘 맞아요(평균 "+rn.toFixed(1)+"화소).");
+  if(rel>0.13)cap(0,"속도 오차가 커요(약 ±"+Math.round(2*tot)+"km/h).");else if(rel>0.06)cap(1,"속도 오차가 중간이에요(약 ±"+Math.round(2*tot)+"km/h).");else why.push("✔ 추정 오차가 약 ±"+Math.round(2*tot)+"km/h로 비교적 작아요.");
+  if(sub.length<8)cap(1,"사용한 프레임이 "+sub.length+"개로 적어요.");
+  if(obs.length>sub.length)why.push("ℹ 물리 모델과 안 맞는 "+(obs.length-sub.length)+"프레임은 계산에서 뺐어요(바운드·공 오인식 가능).");
+  let dS=null;if(cal.server){dS=Math.hypot(th[0]-cal.server[0],th[1]-cal.server[1]);
+    if(dS>4)cap(0,"임팩트 위치가 서버 발 위치와 "+dS.toFixed(1)+"m 떨어져요. 엉뚱한 공일 수 있어요.");else if(dS>2.5)cap(1,"임팩트 위치가 서버 발 위치와 "+dS.toFixed(1)+"m 떨어져요.");else why.push("✔ 임팩트 위치가 서버 위치와 가까워요("+dS.toFixed(1)+"m).")}
+  return{ok:true,kmh,sig:tot,avg,max:mx,segs,dist,tEnd,n:sub.length,nObs:obs.length,f0,f1:Math.round(f0+tEnd*fps),fps,rmsN:rn,z0:th[2],imp:[th[0],th[1]],dS,lv,why,
+    halfM:halfM*3.6,hasImp,cd:CD0,fixedBy:W.end<obs.length||W.dropped>0}}
+/*SPEED_END*/
+/*POSE_START*/
+/* ---------- 6단계: AI 자세 분석 (점수 계산: 관절 좌표만 사용) ---------- */
+const VIS=0.5,POSE_NAMES=["준비 자세","토스","하체 동작","상체 동작","라켓 동작","임팩트","팔로스루"];
+const poseJ=(fr,i,W,H)=>{const p=fr.lm[i];if(!p||(p[2]!=null&&p[2]<VIS))return null;return[p[0]*W,p[1]*H]};
+const angDeg=(a,b,c)=>{const u=[a[0]-b[0],a[1]-b[1]],v=[c[0]-b[0],c[1]-b[1]],m=Math.hypot(u[0],u[1])*Math.hypot(v[0],v[1]);return m?Math.acos(Math.max(-1,Math.min(1,(u[0]*v[0]+u[1]*v[1])/m)))*180/Math.PI:null};
+const mid2=(a,b)=>a&&b?[(a[0]+b[0])/2,(a[1]+b[1])/2]:null;
+const trap=(v,a,b,c,d)=>v<=a||v>=d?0:v<b?100*(v-a)/(b-a):v<=c?100:100*(d-v)/(d-c);
+const lowG=(v,g,b)=>v<=g?100:v>=b?0:100*(b-v)/(b-g);
+const hiG=(v,b,g)=>v>=g?100:v<=b?0:100*(v-b)/(g-b);
+const med=a=>{const s=[...a].sort((x,y)=>x-y);return s[s.length>>1]};
+function analyzePose(D,hand){
+  const W=D.w,H=D.h,F=D.frames,n=F.length,R=hand!=="L",fail=why=>({ok:false,why});
+  const dom=R?{s:12,e:14,w:16}:{s:11,e:13,w:15},nd=R?{s:11,e:13,w:15}:{s:12,e:14,w:16},J=(i,k)=>poseJ(F[i],k,W,H);
+  if(n<8)return fail("사람 자세가 잡힌 프레임이 "+n+"개뿐이에요. 선수 전신이 크게 나오게 다시 찍어 주세요.");
+  const Ls=[];for(let i=0;i<n;i++){const a=mid2(J(i,11),J(i,12)),b=mid2(J(i,23),J(i,24));if(a&&b)Ls.push(Math.hypot(a[0]-b[0],a[1]-b[1]))}
+  if(Ls.length<6)return fail("어깨와 엉덩이가 잘 보이는 프레임이 너무 적어요.");
+  const L=med(Ls);if(!(L>0))return fail("몸통 길이를 잴 수 없어요.");
+  let iI=-1,src="";
+  if(D.impactT!=null){let bd=1e9;F.forEach((f,i)=>{const d=Math.abs(f.t-D.impactT);if(d<bd){bd=d;iI=i}});if(bd>0.15)iI=-1;else src="공 추적에서 찾은 임팩트 순간"}
+  if(iI<0){let by=1e9;F.forEach((f,i)=>{const w=J(i,dom.w);if(w&&w[1]<by){by=w[1];iI=i}});src="타격 팔 손목이 가장 높은 순간(추정)"}
+  if(iI<0)return fail("타격하는 쪽 손목이 보이지 않아요. 오른손/왼손 설정을 확인해 주세요.");
+  const tI=F[iI].t,within=(a,b)=>F.map((f,i)=>i).filter(i=>F[i].t>=tI+a&&F[i].t<=tI+b);
+  const kneeAng=i=>{const r=[];for(const[h,k,a]of[[23,25,27],[24,26,28]]){const p=J(i,h),q=J(i,k),s=J(i,a);if(p&&q&&s)r.push(angDeg(p,q,s))}return r.length?r.reduce((x,y)=>x+y)/r.length:null};
+  let iL=-1,bk=1e9;for(const i of within(-0.9,-0.05)){const k=kneeAng(i);if(k!=null&&k<bk){bk=k;iL=i}}
+  let iT=-1,bt=1e9;for(const i of within(-1.2,0)){const w=J(i,nd.w);if(w&&w[1]<bt){bt=w[1];iT=i}}
+  const iE=n-1,followOK=F[iE].t-tI>=0.3,cats=POSE_NAMES.map(name=>({name,items:[]})),holds=[];
+  const add=(c,label,v,txt,sc,good,fix,goal)=>cats[c].items.push({label,v,txt,score:Math.round(sc),good,fix,goal});
+  const hold=(c,label,why)=>{holds.push({cat:POSE_NAMES[c],label,why})};
+  /* ① 준비 */
+  {const aL=J(0,27),aR=J(0,28),hm=mid2(J(0,23),J(0,24));
+   if(aL&&aR){const v=Math.abs(aL[0]-aR[0])/L;add(0,"발 간격",v,(v).toFixed(2)+"×몸통",trap(v,0.1,0.35,0.9,1.4),"발 간격이 안정적이에요.","발을 어깨너비 정도로 벌려 서 보세요(너무 좁거나 넓지 않게).","어깨너비로 서서 시작하기")}else hold(0,"발 간격","발이 잘 보이지 않아요.");
+   if(aL&&aR&&hm){const v=Math.abs(hm[0]-(aL[0]+aR[0])/2)/L;add(0,"몸의 균형",v,"중심 치우침 "+v.toFixed(2),lowG(v,0.15,0.6),"시작 자세에서 몸 중심이 두 발 사이에 있어요.","몸무게가 한쪽 발에 쏠리지 않게 두 발 가운데 두고 시작해 보세요.","두 발에 체중 반반 두고 시작하기")}
+   else hold(0,"몸의 균형","엉덩이나 발이 잘 보이지 않아요.");
+   hold(0,"어깨 방향","2차원 영상에서는 어깨가 향한 방향을 정확히 알 수 없어요.")}
+  /* ② 토스 */
+  if(iT<0)hold(1,"토스 전체","토스하는 쪽 손목이 보이지 않아요.");
+  else{const s=J(iT,nd.s),w=J(iT,nd.w),e=J(iT,nd.e);
+   if(s&&w){const v=(s[1]-w[1])/L;add(1,"토스 높이",v,"어깨 위 "+v.toFixed(2)+"×몸통",trap(v,0.5,1.0,1.8,2.4),"토스를 충분히 높게 올렸어요.",v<1?"토스가 낮아요. 팔을 쭉 뻗어 더 높이, 머리 위 한 점으로 올려 보세요.":"토스가 너무 높아요. 타점 바로 위 정도까지만 올려 보세요.","토스 높이 일정하게 올리기")}
+   if(s&&w&&e){const v=angDeg(s,e,w);add(1,"토스 팔 펴기",v,Math.round(v)+"°",hiG(v,110,150),"토스하는 팔이 곧게 펴졌어요.","토스 팔을 끝까지 곧게 펴서 올려 보세요.","팔을 곧게 펴서 토스하기")}
+   let r0=-1;for(const i of within(-1.2,0)){const q=J(i,nd.s),p=J(i,nd.w);if(i<=iT&&q&&p&&p[1]<q[1]){r0=i;break}}
+   const w0=r0>=0?J(r0,nd.w):null;if(w0&&w&&r0<iT){const v=Math.abs(w[0]-w0[0])/L;add(1,"토스 안정성",v,"좌우 흔들림 "+v.toFixed(2),lowG(v,0.35,0.9),"토스가 한 줄로 안정적으로 올라갔어요.","토스가 옆으로 흔들려요. 손바닥을 위로 한 채 곧게 올려 보세요.","일정한 위치로 토스하기")}
+   else hold(1,"토스 안정성","토스가 올라가는 구간이 충분히 보이지 않아요.")}
+  /* ③ 하체 */
+  if(iL<0)hold(2,"하체 전체","무릎이 굽혀지는 구간에서 다리가 잘 보이지 않아요.");
+  else{add(2,"무릎 굽힘",bk,Math.round(bk)+"°",trap(bk,80,105,145,165),"무릎을 적당히 굽혀 힘을 모았어요.",bk>145?"무릎을 더 굽혀서 힘을 모아 보세요.":"무릎을 너무 깊게 굽혔어요. 조금만 굽혀도 충분해요.","무릎 120° 안팎으로 굽히기");
+   const h1=mid2(J(iL,23),J(iL,24)),h2=mid2(J(iI,23),J(iI,24));
+   if(h1&&h2){const v=(h1[1]-h2[1])/L;add(2,"점프·추진력",v,"엉덩이 상승 "+v.toFixed(2)+"×몸통",trap(v,0,0.15,0.7,1.1),"다리로 몸을 위로 밀어 올렸어요.","무릎을 편 힘으로 위로 점프하듯 밀어 올려 보세요.","무릎을 펴며 위로 솟구치기");
+    const u=Math.abs(h2[0]-h1[0])/L;add(2,"체중 이동",u,"엉덩이 이동 "+u.toFixed(2)+"×몸통",trap(u,0,0.1,0.7,1.2),"체중이 앞으로 실렸어요.","몸무게를 타격 방향으로 실어 주세요.","체중을 공 쪽으로 실어 보내기")}
+   else hold(2,"점프·추진력, 체중 이동","엉덩이가 잘 보이지 않아요.")}
+  /* ④ 상체 */
+  {const a=J(iI,11),b=J(iI,12),sm=mid2(a,b),hm=mid2(J(iI,23),J(iI,24));
+   if(a&&b){const v=Math.abs(Math.atan2(b[1]-a[1],b[0]-a[0])*180/Math.PI);const t=v>90?180-v:v;add(3,"어깨 기울기",t,Math.round(t)+"° (촬영 각도에 따라 달라요)",trap(t,5,20,70,85),"타격 때 어깨가 충분히 기울었어요.","타격 순간 타격 쪽 어깨가 더 높이 올라가도록 몸을 늘려 보세요.","어깨 기울여 위로 뻗기")}else hold(3,"어깨 기울기","어깨가 잘 보이지 않아요.");
+   if(sm&&hm){const v=Math.abs(Math.atan2(sm[0]-hm[0],hm[1]-sm[1])*180/Math.PI);add(3,"몸 기울기",v,Math.round(v)+"°",trap(v,0,5,30,50),"상체가 안정적으로 기울었어요.","상체가 너무 눕거나 너무 서 있어요. 살짝 앞으로 기울며 치세요.","상체 10~25° 앞으로 기울이기")}else hold(3,"몸 기울기","어깨·엉덩이가 잘 보이지 않아요.");
+   hold(3,"허리·어깨 회전","카메라 한 대(2차원)로는 몸통 회전 각도를 믿을 수 있게 잴 수 없어요.")}
+  /* ⑤ 라켓 */
+  if(iL<0)hold(4,"팔꿈치 위치","준비 동작 구간이 보이지 않아요.");
+  else{const s=J(iL,dom.s),e=J(iL,dom.e),w=J(iL,dom.w);
+   if(s&&e){const v=(s[1]-e[1])/L;add(4,"팔꿈치 높이",v,"어깨 대비 "+(v>=0?"+":"")+v.toFixed(2)+"×몸통",trap(v,-0.6,-0.2,0.5,0.9),"팔꿈치가 어깨 높이 근처로 잘 올라갔어요.","팔꿈치가 처졌어요. 어깨 높이까지 올려서 라켓을 뒤로 떨어뜨려 보세요.","팔꿈치를 어깨 높이로 올리기")}
+   if(s&&e&&w){const v=angDeg(s,e,w);add(4,"팔꿈치 각도",v,Math.round(v)+"°",trap(v,40,70,115,150),"팔을 알맞게 접었어요.","라켓을 뒤로 떨어뜨릴 때 팔꿈치를 90° 정도로 접어 보세요.","팔꿈치 90°로 접기")}}
+  hold(4,"라켓 스윙 궤적","라켓은 아직 추적하지 않아서 평가하지 않아요.");
+  /* ⑥ 임팩트 */
+  {const s=J(iI,dom.s),e=J(iI,dom.e),w=J(iI,dom.w);
+   if(s&&e&&w){const v=angDeg(s,e,w);add(5,"타격 팔 펴짐",v,Math.round(v)+"°",trap(v,120,160,185,200),"타격 때 팔이 곧게 펴졌어요.","타격 지점에서 팔을 끝까지 펴서 가장 높은 곳에서 맞혀 보세요.","팔 완전히 펴고 최고점에서 치기")}else hold(5,"타격 팔 펴짐","타격 팔이 잘 보이지 않아요.");
+   if(s&&w){const v=(s[1]-w[1])/L;add(5,"타점 높이",v,"어깨 위 "+v.toFixed(2)+"×몸통",trap(v,0.4,0.85,1.2,1.5),"높은 타점에서 쳤어요.","타점이 낮아요. 더 높이 뛰어올라 팔을 뻗은 곳에서 맞혀 보세요.","타점 높이기")}}
+  /* ⑦ 팔로스루 */
+  if(!followOK)hold(6,"팔로스루 전체","타격 뒤 영상이 0.3초보다 짧아서 평가할 수 없어요.");
+  else{const s=J(iE,dom.s),w=J(iE,dom.w),aL=J(iE,27),aR=J(iE,28),hm=mid2(J(iE,23),J(iE,24));
+   if(s&&w){const v=(w[1]-s[1])/L;add(6,"팔 마무리",v,"어깨 아래 "+v.toFixed(2)+"×몸통",trap(v,0,0.5,1.5,2.2),"팔이 몸 앞으로 자연스럽게 내려왔어요.","타격 뒤에 팔을 끝까지 몸 앞으로 휘둘러 내려 주세요.","끝까지 휘둘러 마무리하기")}else hold(6,"팔 마무리","타격 팔이 잘 보이지 않아요.");
+   if(aL&&aR&&hm){const v=Math.abs(hm[0]-(aL[0]+aR[0])/2)/L;add(6,"착지 균형",v,"중심 치우침 "+v.toFixed(2),lowG(v,0.25,0.9),"착지 때 균형을 잘 잡았어요.","착지 뒤 몸이 한쪽으로 쏠려요. 두 발 사이로 내려 균형을 잡아 보세요.","두 발 사이로 안정적으로 착지하기")}else hold(6,"착지 균형","발이 잘 보이지 않아요.")}
+  const outCats=cats.map(c=>({name:c.name,items:c.items,score:c.items.length?Math.round(c.items.reduce((a,x)=>a+x.score,0)/c.items.length):null})),sc=outCats.filter(c=>c.score!=null),
+    all=[].concat(...outCats.map(c=>c.items.map(x=>({...x,cat:c.name}))));
+  const total=sc.length>=4?Math.round(sc.reduce((a,c)=>a+c.score,0)/sc.length):null;
+  return{ok:true,total,totalWhy:total==null?"평가된 항목이 "+sc.length+"개뿐이라 종합 점수는 보류해요.":"",cats:outCats,holds,
+    strengths:all.filter(x=>x.score>=80).sort((a,b)=>b.score-a.score).slice(0,3).map(x=>({label:x.label,text:x.good})),
+    fixes:all.filter(x=>x.score<60).sort((a,b)=>a.score-b.score).slice(0,3).map(x=>({label:x.label,txt:x.txt,text:x.fix})),
+    goals:all.filter(x=>x.score<80).sort((a,b)=>a.score-b.score).slice(0,2).map(x=>x.goal),
+    impactSrc:src,impactT:tI,nFrames:n,hand:R?"R":"L",L}}
+/*POSE_END*/
+
+
 
 /* ---------- 3단계: 코트 인식·촬영 위치 보정 ---------- */
 let calib=null,overlayRedraw=null,E=null;
@@ -814,8 +1076,8 @@ function makeCalib(r,pts,ty,w,h,auto,frame){
   const c={id:cur.id+":A",videoId:cur.id,cam:"A",type:ty,pts,H:r.H,Hc,w,h,pose,n:r.src.length,rms:Math.sqrt(e/r.src.length),auto,frame,createdAt:Date.now()};
   if(pts.sv){const q=proj(r.H,pts.sv[0],pts.sv[1]);c.server=[q[0],q[1]]}
   [c.lvTag,c.lvTxt,c.why]=judge(c);return c}
-const saveCalib=c=>tx(["calib"],"readwrite",t=>{t.objectStore("calib").put(c)});
-const delCalib=id=>tx(["calib"],"readwrite",t=>{t.objectStore("calib").delete(id)});
+const saveCalib=c=>tx(["calib","speed"],"readwrite",t=>{t.objectStore("calib").put(c);t.objectStore("speed").delete(c.videoId)});
+const delCalib=id=>tx(["calib","speed"],"readwrite",t=>{t.objectStore("calib").delete(id);t.objectStore("speed").delete(id.replace(/:A$/,""))});
 window.NIJI_CAL={get:()=>calib,toCourt:(u,v)=>calib?proj(calib.H,u,v).slice(0,2):null,rayAtHeight:(u,v,z)=>calib&&calib.pose?rayAtHeight(calib.pose,u,v,z):null};
 function renderTop(cv,c){
   const img=new Image();img.onload=()=>{
@@ -845,11 +1107,12 @@ function renderCalib(){
   <canvas id="calTop" width="260" style="width:100%;max-width:260px;border-radius:10px;display:block;margin:auto"></canvas>
   <p class="muted" style="margin-top:8px">※ 이 보정은 <b>바닥 평면</b> 기준이에요. 공중에 뜬 공의 속도는 카메라 높이·각도(추정치)를 함께 써서 4~5단계에서 계산해요. 카메라가 움직였거나 광각 렌즈 왜곡이 크면 오차가 커져요. 영상 위 초록 선은 플레이어의 "코트선" 표시로 켜고 끌 수 있어요. 정밀 3차원 측정용 2대 카메라 보정은 아직 없고, 보정 데이터는 카메라 A로 저장해 두었어요.</p>`+bt+`<button class="btn sm bad" id="calD" style="width:100%;margin-top:8px">보정 지우기</button>`;
   $("calA").onclick=()=>openCal(true);$("calM").onclick=()=>openCal(false);
-  $("calD").onclick=async()=>{await delCalib(calib.id);calib=null;renderCalib();overlayRedraw&&overlayRedraw()};
+  $("calD").onclick=async()=>{if(ocRun){toast("속도 측정 중에는 지울 수 없어요.");return}await delCalib(calib.id);calib=null;speedRes=null;renderCalib();renderSpeed();updateHome();overlayRedraw&&overlayRedraw()};
   renderTop($("calTop"),calib)}
 /* --- 보정 화면 --- */
 function openCal(auto){
   if(!cur){toast("먼저 영상을 선택해 주세요.");return}
+  if(ocRun){toast("속도 측정 중에는 보정할 수 없어요. 끝난 뒤 다시 눌러 주세요.");return}
   const pv=$("pv"),t=pv?pv.currentTime:0,v=document.createElement("video");v.muted=true;v.playsInline=true;
   E={v,pts:calib?JSON.parse(JSON.stringify(calib.pts)):{},act:"c0",type:calib?calib.type:"d",view:{s:1,x:0,y:0},auto:calib&&calib.auto?calib.auto:null,w:0,h:0,fit:false};
   $("cal").classList.add("on");$("calType").value=E.type;$("calMsg").textContent="영상을 불러오는 중…";
@@ -906,7 +1169,7 @@ function loupe(p){const lp=$("calLp"),g=lp.getContext("2d");lp.style.display="bl
     const fc=document.createElement("canvas"),k=Math.min(1,640/E.w);fc.width=Math.round(E.w*k);fc.height=Math.round(E.h*k);fc.getContext("2d").drawImage(E.img,0,0,fc.width,fc.height);
     const c=makeCalib(E.r,E.pts,E.type,E.w,E.h,E.auto,fc.toDataURL("image/jpeg",.7));
     try{await saveCalib(c)}catch(err){toast("저장하지 못했어요. 저장 공간을 확인해 주세요.",4000);return}
-    calib=c;$("cal").classList.remove("on");E=null;renderCalib();overlayRedraw&&overlayRedraw();toast("코트 보정을 저장했어요. 신뢰도: "+c.lvTxt,4000)}
+    calib=c;speedRes=null;$("cal").classList.remove("on");E=null;renderCalib();renderSpeed();updateHome();overlayRedraw&&overlayRedraw();toast("코트 보정을 저장했어요. 신뢰도: "+c.lvTxt,4000)}
 })();
 
 /* ---------- 4단계: 공 찾기·이동 궤적 (기기 안에서만 처리) ---------- */
@@ -1012,21 +1275,23 @@ function renderTrack(){
     <tr><td>치는 순간(추정)</td><td>${t.impact!=null?"프레임 "+t.impact+" (속도 급변 지점, 라켓은 직접 보지 않았어요)":"찾지 못함"}</td></tr>
     <tr><td>FPS 확인</td><td>${esc(t.fpsTxt)}</td></tr>
     <tr><td>분석한 범위</td><td>${t.start.toFixed(1)}초부터 ${t.F}프레임${t.capped?" (너무 길어서 앞부분만)":""}</td></tr></table>
-    <p class="muted" style="margin-top:8px">※ 지금은 화면 속 공 위치만 찾았어요. 속도(km/h)는 5단계에서 코트 보정과 합쳐 계산해요. 프레임 시간은 FPS로 계산한 값이에요.</p>`+go}
+    <p class="muted" style="margin-top:8px">※ 여기서는 화면 속 공 위치만 찾았어요. 속도(km/h)는 아래 \"서브 속도\" 카드에서 코트 보정과 합쳐 계산해요. 프레임 시간은 FPS로 계산한 값이에요.</p>`+go}
   const g=$("trGo");if(g)g.onclick=runTrack}
-async function runTrack(){
-  if(!cur||trRun)return;const my={cancel:false},id=cur.id,b=$("trBody");trRun=my;
+async function runTrack(opts){
+  const O=(opts&&opts.oc===true)?opts:null;/* 원클릭에서 부르면 옵션이 들어와요. 버튼으로 부르면 null */
+  if(!cur||trRun||(ocRun&&!O))return;const my=O?O.token:{cancel:false},id=cur.id,b=$("trBody");
+  const S0=O&&O.start!=null?O.start:Math.max(0,parseFloat(($("trS")||{}).value)||0);trRun=my;
   b.innerHTML=`<p id="trTxt">준비 중…</p><div class="bar" style="margin-top:8px"><i id="trBar"></i></div><button class="btn sm" id="trCancel" style="margin-top:10px">취소</button><p class="muted" style="margin-top:8px">분석 중에는 화면을 켜 두세요. 길면 몇 분 걸려요.</p>`;
-  $("trCancel").onclick=()=>{my.cancel=true};const txt=s=>{const e=$("trTxt");if(e)e.textContent=s},bar=p=>{const e=$("trBar");if(e)e.style.width=p+"%"};
-  const S0=Math.max(0,parseFloat(($("trS")||{}).value)||0);
-  let hv=null;
+  $("trCancel").onclick=()=>{my.cancel=true};const txt=s=>{const e=$("trTxt");if(e)e.textContent=s;if(O&&O.onProgress)O.onProgress(s,null)},bar=p=>{const e=$("trBar");if(e)e.style.width=p+"%";if(O&&O.onProgress)O.onProgress(null,p)};
+  let hv=null,out=null;
   try{
     txt("1/3 실제 프레임 시간 확인 중…");
-    const mf=await measureFps(curUrl);let fpsTxt="확인하지 못함 (이 브라우저는 프레임 시간표를 주지 않아요)";
+    const mf=(O&&O.mf!==undefined)?O.mf:await measureFps(curUrl);let fpsTxt="확인하지 못함 (이 브라우저는 프레임 시간표를 주지 않아요)";
     if(mf){const sf=Math.round(snapFps(mf.fps)||mf.fps);fpsTxt="재생 시간표 기준 약 "+mf.fps.toFixed(1)+"fps · 프레임 누락 의심 "+mf.drops+"/"+mf.n+"곳";
       if(cur.source==="upload"&&(cur.fpsSrc||"").indexOf("추정")>=0&&sf&&sf!==cur.fps){cur.fps=sf;cur.fpsSrc="재생 시간표로 확인";fpsTxt+=" → FPS를 "+sf+"로 고쳤어요";
         await tx(["videos"],"readwrite",t=>{t.objectStore("videos").put(cur)});initPlayer(curUrl,cur);$("vinfo").innerHTML=infoRows(cur)}}
     if(my.cancel)throw 0;
+    if(O&&O.strict&&(!mf||!cur.fps))throw new Error("프레임 시간을 확인하지 못해 속도를 계산하지 않아요. FPS를 짐작해서 계산하지 않아요.");
     const fps=cur.fps||30;if(!cur.fps)fpsTxt+=" · FPS를 몰라 30fps로 가정";
     hv=document.createElement("video");hv.muted=true;hv.playsInline=true;hv.preload="auto";hv.src=curUrl;
     await new Promise((ok,no)=>{hv.onloadedmetadata=ok;hv.onerror=()=>no(new Error("영상을 열지 못했어요."))});
@@ -1044,16 +1309,460 @@ async function runTrack(){
     const R=buildTrack(C,F,vw/cw);
     /* 프레임 번호를 영상 전체 기준으로 맞춤 */
     const off=Math.floor(S*fps+0.02);if(R.ok){R.first+=off;R.last+=off;if(R.impact!=null)R.impact+=off;R.pts.forEach(p=>p.f+=off)}
-    track={id,fps,w:vw,h:vh,start:S,F,capped,fpsTxt,createdAt:Date.now(),...R};
+    if(!cur||cur.id!==id)throw 0;/* 그 사이 영상이 바뀌었으면 결과를 버려요 */
+    track={id,fps,w:vw,h:vh,start:S,F,capped,fpsTxt,fpsKnown:!!cur.fps,fpsMeas:mf?mf.fps:null,drops:mf?mf.drops:null,dn:mf?mf.n:null,createdAt:Date.now(),...R};out=track;speedRes=null;try{await tx(["speed"],"readwrite",t=>{t.objectStore("speed").delete(id)})}catch(e){}
     try{await saveTrack(track)}catch(e){toast("결과를 저장하지 못했어요. 저장 공간을 확인해 주세요.",4000)}
   }catch(err){
-    if(!my.cancel&&err!==0){track={id,ok:false,why:(err&&err.message)||"분석 중 오류가 났어요.",createdAt:Date.now()}}
+    if(!my.cancel&&err!==0){out={id,ok:false,why:(err&&err.message)||"분석 중 오류가 났어요.",createdAt:Date.now()};if(cur&&cur.id===id)track=out}
     else toast("분석을 취소했어요.")
-  }finally{if(hv){hv.removeAttribute("src");hv.load()}trRun=null;renderTrack()}
+  }finally{if(hv){hv.removeAttribute("src");hv.load()}trRun=null;renderTrack();renderSpeed();updateHome();if(!O&&track&&track.ok&&track.id===id&&cur&&cur.id===id&&calib)runSpeed()}
+  return out;
 }
 
+/* ---------- 5단계 화면: 서브 속도 ---------- */
+let speedRes=null,spRun=false;
+const saveSpeed=r=>tx(["speed"],"readwrite",t=>{t.objectStore("speed").put(r)});
+async function updateHome(){
+  let all=[];try{all=await new Promise((ok,no)=>{const q=db.transaction("speed").objectStore("speed").getAll();q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)})}catch(e){}
+  const L=all.filter(x=>x.ok&&x.lv>=1).sort((a,b)=>b.createdAt-a.createdAt),R=L.slice(0,10),f=n=>Math.round(n);
+  $("hMax").textContent=R.length?f(Math.max(...R.map(x=>x.kmh))):"--";
+  $("hAvg").textContent=R.length?f(R.reduce((a,x)=>a+x.kmh,0)/R.length):"--";
+  $("hBest").textContent=L.length?f(Math.max(...L.map(x=>x.kmh))):"--";
+  let P=[];try{P=await new Promise((ok,no)=>{const q=db.transaction("pose").objectStore("pose").getAll();q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)})}catch(e){}
+  const pl=P.filter(x=>x.result&&x.result.ok&&x.result.total!=null).sort((a,b)=>b.createdAt-a.createdAt)[0],tt=pl?pl.result.total:null;
+  $("hPose").textContent=tt!=null?tt:"--";$("hRing").setAttribute("stroke-dasharray",(tt!=null?tt*1.634:0)+" 163.4")}
+function runSpeed(fromOC){
+  if(!cur||spRun||(ocRun&&fromOC!==true))return Promise.resolve(null);
+  spRun=true;const id=cur.id,b=$("spBody"),tS=track&&track.id===id?track:null,cS=calib&&calib.videoId===id?calib:null;
+  if(b)b.innerHTML='<p>속도를 계산하는 중이에요… 몇 초 걸릴 수 있어요.</p>';
+  return new Promise(res=>setTimeout(async()=>{
+    let R;try{R=measureSpeed(tS,cS)}catch(e){R={ok:false,why:"계산 중 오류가 났어요: "+((e&&e.message)||e)}}
+    R.id=id;R.createdAt=Date.now();R.trackAt=tS?tS.createdAt:0;R.calibAt=cS?cS.createdAt:0;
+    if(cur&&cur.id===id)speedRes=R;
+    try{await saveSpeed(R)}catch(e){toast("속도 결과를 저장하지 못했어요. 저장 공간을 확인해 주세요.",3500)}
+    spRun=false;renderSpeed();updateHome();res(R)},30))}
+function renderSpeed(){
+  const b=$("spBody");if(!b||spRun)return;
+  if(!cur){b.innerHTML="영상을 선택하지 않았어요.";return}
+  const tOk=!!(track&&track.id===cur.id&&track.ok),cOk=!!(calib&&calib.videoId===cur.id);
+  let r=speedRes&&speedRes.id===cur.id?speedRes:null;
+  if(r&&(!tOk||!cOk||r.trackAt!==track.createdAt||r.calibAt!==calib.createdAt))r=null;
+  const chk=`<p class="muted" style="margin:6px 0">${cOk?"✔":"✘"} 코트 보정 · ${tOk?"✔":"✘"} 공 찾기 (둘 다 있어야 계산해요)</p>`,
+    go=`<div class="btns" style="margin:10px 0 0;grid-template-columns:1fr"><button class="btn pri sm" id="spGo"${tOk&&cOk?"":" disabled"}>⚡ ${r?"속도 다시 계산":"속도 계산"}</button></div>`;
+  if(!r){b.innerHTML="<p>코트 보정(실제 거리)과 공 추적(화면 위치)을 합쳐 서브 속도를 계산해요. 영상은 기기 밖으로 나가지 않아요.</p>"+chk+go}
+  else if(!r.ok){b.innerHTML=`<div>결과 <span class="tag t-bad">측정 실패</span></div><p class="muted" style="margin:6px 0">${esc(r.why)}</p><p class="muted">임의의 속도를 만들지 않았어요.</p>`+chk+go}
+  else{
+    const tg=[["t-bad","낮음"],["t-warn","보통"],["t-ok","높음"]][r.lv],h=Math.round(2*r.sig),k=Math.round(r.kmh),c=calib,p=c.pose,f1=x=>x.toFixed(1);
+    b.innerHTML=`<div style="text-align:center;padding:4px 0 2px"><div class="muted">임팩트 직후 속도 (단일 카메라 추정)</div>
+    <div style="font-size:clamp(64px,20vw,110px);font-weight:800;line-height:1;font-variant-numeric:tabular-nums">${k}</div>
+    <div style="color:var(--acc);font-weight:700;font-size:20px">km/h</div>
+    <div class="muted" style="margin-top:4px">추정 오차 약 ±${h}km/h (${k-h}~${k+h})</div>
+    <div style="margin-top:8px">측정 신뢰도 <span class="tag ${tg[0]}">${tg[1]}</span> <span class="tag t-ok">측정 성공</span></div></div>
+    <p class="muted" style="margin:10px 0 6px">${r.why.map(esc).join("<br>")}</p>
+    <table><tr><td>임팩트 직후 속도</td><td>${k} km/h</td></tr>
+    <tr><td>평균 속도</td><td>${Math.round(r.avg)} km/h <span class="muted">(이동거리 ${r.dist.toFixed(1)}m ÷ ${r.tEnd.toFixed(2)}초 × 3.6)</span></td></tr>
+    <tr><td>최고 측정 속도</td><td>${Math.round(r.max)} km/h</td></tr>
+    <tr><td>측정 방식</td><td>단일 카메라 · 공의 화면 위치에 중력+공기저항 물리 모델을 맞춰 계산한 <b>추정값</b></td></tr>
+    <tr><td>사용 프레임 수</td><td>${r.n}개 (공이 보인 ${r.nObs}개 중)</td></tr>
+    <tr><td>측정 구간</td><td>프레임 ${r.f0} ~ ${r.f1} (${r.tEnd.toFixed(2)}초)${r.hasImp?"":" · 임팩트 못 찾음"}</td></tr>
+    <tr><td>거리 보정 상태</td><td>코트 보정 신뢰도 <span class="tag ${c.lvTag}">${c.lvTxt}</span>${p?" · 카메라 높이 "+f1(p.C[2])+"m(추정)":""}</td></tr>
+    <tr><td>시간 기준</td><td>${r.fps}fps (${esc(track.fpsTxt||"")})</td></tr>
+    <tr><td>임팩트 높이(추정)</td><td>${r.z0.toFixed(2)} m${r.dS!=null?" · 서버 위치와 "+r.dS.toFixed(1)+"m 차이":""}</td></tr></table>
+    <h2 style="margin-top:12px;font-size:14px">구간별 속도 (0.05초마다)</h2>
+    <table>${r.segs.map(g=>`<tr><td>프레임 ${g.f0}~${g.f1}</td><td>${Math.round(g.kmh)} km/h <span class="muted">(${g.t0.toFixed(2)}~${g.t1.toFixed(2)}초)</span></td></tr>`).join("")}</table>
+    <p class="muted" style="margin-top:8px">※ 이 숫자는 <b>실제로 잰 값이 아니라 추정값</b>이에요. 카메라 한 대로는 공의 3차원 위치를 직접 알 수 없어서, 공 크기·무게를 규격으로 가정한 물리 모델로 계산했어요. 공의 회전(스핀), 폰의 롤링셔터 왜곡, 코트 보정 오차가 오차 원인이에요. <b>레이더 측정기와 비교한 결과가 아니며</b> 공식 레이더 수치와 같다고 볼 수 없어요. 정밀 측정이 필요하면 2대 카메라 보정이 필요한데, 아직 없어요.</p>`+go}
+  const g=$("spGo");if(g)g.onclick=runSpeed}
+
+/* ---------- 원클릭: ⚡ 서브 속도 측정 (영상 확인 → 코트 자동 보정 → 공 추적 → 속도 계산 → 자동 저장) ----------
+   기존 함수를 그대로 다시 써요: measureFps · detectCourt · calcH · makeCalib · saveCalib · runTrack(findBalls/buildTrack) · runSpeed(measureSpeed) */
+let ocRun=false,oc=null;
+const OC_STEPS=["영상 확인 중","코트 자동 보정 중","테니스공 추적 중","서브 속도 계산 중"],OC_SHORT=["영상 확인","코트 자동 보정","테니스공 추적","서브 속도 계산"],
+  OC_W=[[0,10],[10,25],[25,92],[92,100]];
+const OC_TIPS={
+  1:["다른 영상으로 다시 시도해 보세요.","최신 크롬(안드로이드·PC) 또는 최신 사파리에서 열어 보세요.","다른 앱에서 압축·편집한 영상이면 촬영 원본을 올려 보세요."],
+  2:["코트 바깥선 4모서리가 모두 보이게, 삼각대로 고정해서 찍어 주세요.","밝은 곳에서 흰 코트선이 또렷해야 해요. 선이 사람·그림자에 가려지지 않아야 해요.","촬영 중에 카메라가 흔들리거나 줌이 바뀌면 안 돼요."],
+  3:["서브 한 번만 들어 있는 짧은 영상(5~10초)으로 시도해 보세요.","공이 노란색·연두색으로 선명히 보이도록 밝은 곳에서 120fps 이상으로 찍어 주세요.","화면에 공과 비슷한 노란·연두색 물체(옷, 간판)가 적을수록 좋아요."],
+  4:["카메라를 코트 옆쪽에 두면 공의 거리를 더 잘 구분해요.","120fps 이상으로 찍으면 오차가 줄어요.","[수동 보정]으로 코트 모서리를 직접 정확히 찍으면 좋아질 수 있어요."]};
+function ocErr(stage,why,tips,manual){return{oc:1,stage,why,tips:tips||OC_TIPS[stage]||[],manual:!!manual}}
+/* 영상이 바뀌거나 지워지면 진행 중인 분석을 멈춰요 (이전 영상의 결과가 섞이지 않게) */
+function ocCancelFor(id){if(oc&&oc.id===id&&oc.tok)oc.tok.cancel=true;if(trRun&&cur&&cur.id===id)trRun.cancel=true}
+function ocCancelAll(){if(oc&&oc.tok)oc.tok.cancel=true;oc=null;if(trRun)trRun.cancel=true}
+function ocSet(S,stage,detail,p){
+  if(S!==oc)return;
+  const ch=S.stage!==stage;S.stage=stage;
+  if(detail!=null)S.detail=detail;
+  if(p!=null){const w=OC_W[stage-1];S.pct=w[0]+(w[1]-w[0])*Math.max(0,Math.min(100,p))/100}
+  if(ch){renderOC();return}
+  const bar=$("ocBar"),det=$("ocDet");if(bar)bar.style.width=Math.round(S.pct)+"%";if(det)det.textContent=S.detail||"";
+}
+const ocList=a=>a&&a.length?'<div class="ocl">'+a.map(t=>"• "+esc(t)).join("<br>")+"</div>":"";
+function renderOC(){
+  const box=$("ocBox"),btn=$("startAnalyze");if(!box)return;
+  if(btn)btn.disabled=ocRun;
+  if(!oc||!cur||oc.id!==cur.id){box.innerHTML="";return}
+  const S=oc;let h="";
+  if(S.status==="run"){
+    const steps=OC_STEPS.map((t,i)=>{const n=i+1,c=n<S.stage?"ok":n===S.stage?"on":"",ic=n<S.stage?"✔":n===S.stage?"▶":"○";return `<div class="ocs ${c}"><span>${ic}</span><span>${n}/4 ${t}</span></div>`}).join("");
+    h=`<div class="card" style="margin-top:12px"><h2>⚡ 서브 속도 측정 중</h2>${steps}
+    <div class="bar" style="margin:10px 0 6px"><i id="ocBar" style="width:${Math.round(S.pct)}%"></i></div>
+    <p class="muted" id="ocDet">${esc(S.detail||"")}</p>
+    <button class="btn sm" id="ocCancel" style="margin-top:10px">취소</button>
+    <p class="muted" style="margin-top:8px">측정 중에는 화면을 켜 두세요. 영상이 길면 몇 분 걸려요. 영상은 기기 밖으로 나가지 않아요.</p></div>`;
+  }else if(S.status==="ok"){
+    const R=S.res,tg=[["t-bad","낮음"],["t-warn","보통"],["t-ok","높음"]][R.lv],k=Math.round(R.kmh),e=Math.round(2*R.sig);
+    h=`<div class="card" style="margin-top:12px"><div style="text-align:center;padding:4px 0 2px">
+    <span class="tag t-ok">측정 성공</span>
+    <div class="muted" style="margin-top:8px">측정 속도 (임팩트 직후 · 단일 카메라 추정)</div>
+    <div style="font-size:clamp(72px,24vw,130px);font-weight:800;line-height:1;font-variant-numeric:tabular-nums">${k}</div>
+    <div style="color:var(--acc);font-weight:700;font-size:22px">km/h</div>
+    <div style="margin-top:6px">측정 오차 <b>±${e} km/h</b> <span class="muted">(${k-e}~${k+e})</span></div>
+    <div style="margin-top:6px">신뢰도 <span class="tag ${tg[0]}">${tg[1]}</span></div></div>
+    ${R.lv===0?'<p class="muted" style="margin-top:10px">⚠ 신뢰도가 낮아서 참고용 숫자예요. 홈 화면 통계에는 넣지 않아요.</p>':""}
+    <p class="muted" style="margin:10px 0 6px">${R.why.map(esc).join("<br>")}</p>
+    <table><tr><td>코트 보정</td><td>${esc(S.calTxt||"")}</td></tr>
+    <tr><td>영상 FPS</td><td>${R.fps} fps</td></tr>
+    <tr><td>따라간 공</td><td>${esc(S.trTxt||"")}</td></tr></table>
+    <p class="muted" style="margin-top:8px">${S.saved?"✔ 결과를 이 기기에 저장했어요. 기록 관리에서 볼 수 있어요.":"⚠ 결과를 저장하지 못했어요. 설정에서 저장 공간을 확인해 주세요."}</p>
+    <p class="muted" style="margin-top:6px">※ 실제로 잰 값이 아니라 코트 규격과 물리 모델로 계산한 <b>추정값</b>이에요. 자동으로 찾은 코트선이 맞는지는 <b>영상 분석 → 코트 보정</b>에서 초록 선으로 확인할 수 있어요.</p>
+    <div class="ocgo"><button class="btn sm" id="ocDetail">🎞️ 상세 결과 보기</button><button class="btn sm" id="ocAgain">🔁 다시 측정</button></div></div>`;
+  }else if(S.status==="fail"){
+    h=`<div class="card" style="margin-top:12px;border-color:var(--bad)"><span class="tag t-bad">측정 실패</span> <span class="muted">${S.failStage}/4 ${OC_SHORT[S.failStage-1]} 단계에서 멈췄어요</span>
+    <p style="margin:8px 0">${esc(S.why||"")}</p>${ocList(S.tips)}
+    <p class="muted" style="margin-top:8px">임의의 속도는 표시하지 않았어요.</p>
+    ${S.manual?`<div class="notice" style="margin:12px 0 0"><b>✋ 수동 보정 방법</b><br>① 아래 [수동 보정하기]를 눌러요.<br>② 코트 바깥선 모서리 4곳을 <b>① 서버쪽 왼쪽 → ② 서버쪽 오른쪽 → ③ 상대쪽 오른쪽 → ④ 상대쪽 왼쪽</b> 순서로 톡 눌러요. 확대해서 정확히 찍을수록 좋아요.<br>③ [저장]을 누른 뒤 [⚡ 서브 속도 측정]을 다시 눌러요. 저장한 보정을 그대로 쓰고 공 추적부터 시작해요.<br><span class="muted">왼쪽·오른쪽은 서버가 상대 코트를 바라볼 때 기준이에요.</span></div>`:""}
+    <div class="ocgo">${S.manual?'<button class="btn pri sm" id="ocMan">✋ 수동 보정하기</button>':""}<button class="btn sm" id="ocAgain">🔁 다시 측정</button></div></div>`;
+  }else{
+    h=`<div class="card" style="margin-top:12px"><span class="tag t-warn">측정 취소</span><p class="muted" style="margin-top:6px">측정을 취소했어요. 임의의 속도는 표시하지 않아요.</p><div class="ocgo"><button class="btn sm" id="ocAgain">🔁 다시 측정</button></div></div>`;
+  }
+  box.innerHTML=h;
+  const g=id=>$(id);
+  if(g("ocCancel"))g("ocCancel").onclick=()=>{S.tok.cancel=true;S.detail="취소하는 중…";const d=$("ocDet");if(d)d.textContent=S.detail};
+  if(g("ocAgain"))g("ocAgain").onclick=startOneClick;
+  if(g("ocDetail"))g("ocDetail").onclick=()=>show("video");
+  if(g("ocMan"))g("ocMan").onclick=()=>{if(!ocRun)openCal(false)};
+}
+
+/* 2/4 코트 자동 보정: 영상 곳곳에서 코트선을 찾아 가장 잘 맞는 장면으로 보정 → 확실하지 않으면 중단 */
+async function ocCalibrate(S,alive,hv,vw,vh,dur){
+  const sc=Math.min(1,960/vw),w=Math.round(vw*sc),h=Math.round(vh*sc),cv=document.createElement("canvas");cv.width=w;cv.height=h;
+  const g=cv.getContext("2d",{willReadFrequently:true}),NS=9,res=[];
+  for(let i=0;i<NS;i++){
+    if(!alive())throw 0;
+    const t=Math.min(Math.max(0,dur-0.05),dur*(0.04+0.9*i/(NS-1)));
+    ocSet(S,2,"코트가 잘 보이는 장면을 찾는 중… "+(i+1)+" / "+NS,i/NS*90);
+    await seekTo(hv,t);if(!alive())throw 0;
+    g.drawImage(hv,0,0,w,h);
+    let r;try{r=detectCourt(g.getImageData(0,0,w,h))}catch(e){r={ok:false,reason:"장면을 분석하다 오류가 났어요."}}
+    res.push({t,r});
+    await new Promise(k=>setTimeout(k,0));/* 화면이 멈추지 않게 숨 돌리기 */
+  }
+  ocSet(S,2,"코트 위치를 확인하는 중…",92);
+  const oks=res.filter(x=>x.r.ok).sort((a,b)=>b.r.score-a.r.score);
+  if(!oks.length){const why=(res.find(x=>x.r.reason)||{r:{}}).r.reason||"코트선을 찾지 못했어요.";
+    throw ocErr(2,"영상 "+NS+"곳을 살펴봤지만 테니스 코트를 자동으로 인식하지 못했어요. ("+why+")",null,true)}
+  const best=oks[0],diag=Math.hypot(w,h),pc=Math.round(best.r.score*100);
+  const dev=(a,b)=>Math.max(...a.r.corners.map((p,i)=>Math.hypot(p[0]-b.r.corners[i][0],p[1]-b.r.corners[i][1])));
+  const agree=oks.slice(1).filter(o=>o.r.type===best.r.type&&dev(best,o)<0.03*diag).length;
+  if(best.r.score<0.6)throw ocErr(2,"코트선 인식 결과가 확실하지 않아요 (일치도 "+pc+"%). 틀린 거리로 속도를 내지 않으려고 측정을 중단했어요.",null,true);
+  if(oks.length>=2&&agree<1)throw ocErr(2,"장면마다 코트 위치가 다르게 인식돼요. 카메라가 흔들렸거나 코트선이 일부만 보여서 결과를 믿을 수 없어요.",null,true);
+  if(oks.length===1&&best.r.score<0.7)throw ocErr(2,"코트를 인식한 장면이 "+NS+"곳 중 1곳뿐이고 일치도도 낮아요 (일치도 "+pc+"%). 결과를 믿기 어려워 중단했어요.",null,true);
+  const pts={};COR.forEach((cid,i)=>pts[cid]=[best.r.corners[i][0]/sc,best.r.corners[i][1]/sc]);
+  const rr=calcH(pts,best.r.type);
+  if(!rr)throw ocErr(2,"인식한 코트 모서리로 실제 거리 계산을 만들지 못했어요.",null,true);
+  await seekTo(hv,best.t);if(!alive())throw 0;
+  const k=Math.min(1,640/vw),fc=document.createElement("canvas");fc.width=Math.round(vw*k);fc.height=Math.round(vh*k);
+  fc.getContext("2d").drawImage(hv,0,0,fc.width,fc.height);
+  let jpg="";try{jpg=fc.toDataURL("image/jpeg",.7)}catch(e){}
+  if(!alive())throw 0;
+  const c=makeCalib(rr,pts,best.r.type,vw,vh,{score:best.r.score,frames:oks.length,agree},jpg);
+  if(c.lvTag==="t-bad"){const bad=c.why.filter(x=>x.indexOf("❗")===0).map(x=>x.replace("❗ ","")).join(" ");
+    throw ocErr(2,"자동 코트 보정의 신뢰도가 낮아서 중단했어요. "+bad,null,true)}
+  try{await saveCalib(c)}catch(e){throw ocErr(2,"코트 보정을 저장하지 못했어요. 설정에서 저장 공간을 확인해 주세요.",["오래된 영상을 삭제한 뒤 다시 시도해 보세요."],false)}
+  if(!alive())throw 0;
+  calib=c;speedRes=null;renderCalib();renderSpeed();updateHome();overlayRedraw&&overlayRedraw();
+  S.calTxt="자동 인식 · 일치도 "+pc+"% · 코트를 찾은 장면 "+oks.length+"/"+NS+"곳 · 보정 신뢰도 "+c.lvTxt;
+  S.autoCal=true;
+  return c;
+}
+
+async function startOneClick(){
+  if(!cur){toast("먼저 영상을 선택해 주세요.");return}
+  if(ocRun){toast(oc&&oc.status==="run"?"이미 측정 중이에요.":"이전 분석을 정리하는 중이에요. 잠시 후 다시 눌러 주세요.");return}
+  if(trRun||spRun){toast("다른 분석이 진행 중이에요. 끝난 뒤 다시 눌러 주세요.");return}
+  if(E){toast("코트 보정 화면을 먼저 닫아 주세요.");return}
+  ocRun=true;
+  const id=cur.id,url=curUrl,tok={cancel:false},S=oc={id,tok,status:"run",stage:1,pct:0,detail:"준비 중…"};
+  const alive=()=>!tok.cancel&&oc===S&&!!cur&&cur.id===id;
+  let hv=null,wl=null;
+  renderOC();
+  try{
+    try{if(navigator.wakeLock)wl=await navigator.wakeLock.request("screen")}catch(e){}/* 측정 중 화면이 꺼지지 않게 */
+    if(!alive())throw 0;
+
+    /* 1/4 영상 확인 */
+    ocSet(S,1,"영상 파일을 여는 중…",5);
+    hv=document.createElement("video");hv.muted=true;hv.playsInline=true;hv.preload="auto";hv.src=url;
+    await new Promise((ok,no)=>{hv.onloadedmetadata=ok;hv.onerror=()=>no(ocErr(1,"이 브라우저에서 영상을 열지 못했어요."));
+      setTimeout(()=>no(ocErr(1,"영상을 여는 데 너무 오래 걸려요.")),20000)});
+    if(!alive())throw 0;
+    const vw=hv.videoWidth,vh=hv.videoHeight,dur=hv.duration;
+    if(!vw||!vh||!dur||!isFinite(dur))throw ocErr(1,"영상 크기나 길이를 읽지 못했어요.");
+    if(dur<1)throw ocErr(1,"영상이 너무 짧아요 ("+dur.toFixed(1)+"초). 서브 동작 전체가 들어 있는 영상을 올려 주세요.",["서브 준비부터 공이 날아가는 장면까지 들어 있어야 해요."]);
+    ocSet(S,1,"프레임 시간(FPS)을 확인하는 중… 몇 초 걸려요",40);
+    const mf=await measureFps(url);
+    if(!alive())throw 0;
+    if(!mf)throw ocErr(1,"영상의 프레임 시간표를 읽지 못해 FPS를 확인할 수 없어요. 시간을 모르면 속도를 계산할 수 없어서 측정을 중단했어요.");
+    const sf=Math.round(snapFps(mf.fps)||mf.fps);
+    const estimated=cur.source==="upload"&&(!cur.fps||/추정/.test(cur.fpsSrc||""));
+    if(!estimated&&cur.fps&&Math.abs(mf.fps-cur.fps)/cur.fps>0.05)
+      throw ocErr(1,"기록된 FPS("+cur.fps+")와 재생 시간표로 잰 FPS("+mf.fps.toFixed(1)+")가 달라요. 프레임 시간을 믿을 수 없어 중단했어요.");
+    if(mf.n>=8&&mf.drops/mf.n>0.10)
+      throw ocErr(1,"프레임 누락이 많이 의심돼요 ("+mf.drops+"/"+mf.n+"곳). 프레임 시간이 불확실해서 속도를 계산하지 않아요.",["편집·압축하지 않은 촬영 원본을 올려 주세요.","폰의 슬로모션(고fps) 모드로 다시 촬영해 보세요."]);
+    if(!cur.fps){/* 업로드 때 못 읽은 FPS를 재생 시간표로 확인했어요. 짐작값이 아니에요 */
+      cur.fps=sf;cur.fpsSrc="재생 시간표로 확인";
+      try{await tx(["videos"],"readwrite",t=>{t.objectStore("videos").put(cur)})}catch(e){}
+      const vi=$("vinfo");if(vi)vi.innerHTML=infoRows(cur)}
+    if(!alive())throw 0;
+
+    /* 2/4 코트 자동 보정 (이미 저장된 보정이 있으면 그대로 사용 → 수동 보정 후 다시 눌러도 이어져요) */
+    ocSet(S,2,"코트 보정을 확인하는 중…",0);
+    if(calib&&calib.videoId===id&&calib.lvTag!=="t-bad"&&Math.abs(calib.w-vw)<=1&&Math.abs(calib.h-vh)<=1){
+      S.calTxt="저장된 보정 사용 ("+(calib.auto?"자동":"수동")+" · 보정 신뢰도 "+calib.lvTxt+")";S.autoCal=!!calib.auto;
+      ocSet(S,2,"저장된 코트 보정을 사용해요",100);
+    }else await ocCalibrate(S,alive,hv,vw,vh,dur);
+    hv.removeAttribute("src");hv.load();hv=null;/* 메모리 정리 */
+    if(!alive())throw 0;
+
+    /* 3/4 테니스공 추적 (기존 공 추적 함수 그대로) */
+    ocSet(S,3,"테니스공을 찾는 중…",0);
+    const tr=await runTrack({oc:true,token:tok,mf,start:0,strict:true,
+      onProgress:(s,p)=>ocSet(S,3,s?s.replace(/^\d\/3\s*/,""):null,p!=null?Math.min(100,p/95*100):null)});
+    if(!alive())throw 0;
+    if(!tr||!tr.ok)throw ocErr(3,(tr&&tr.why)||"공을 따라가지 못했어요.");
+    S.trTxt="프레임 "+tr.first+" ~ "+tr.last+" · 공을 찾은 프레임 "+tr.n+"개";
+
+    /* 4/4 서브 속도 계산 + 자동 저장 (기존 물리 기반 계산 그대로) */
+    ocSet(S,4,"코트 거리와 공의 움직임으로 속도를 계산하는 중…",30);
+    const R=await runSpeed(true);
+    if(!alive())throw 0;
+    if(!R)throw ocErr(4,"속도 계산을 시작하지 못했어요. 잠시 뒤 다시 눌러 주세요.",[]);
+    if(!R.ok)throw ocErr(4,R.why,null,!!S.autoCal);
+    let sv=null;try{sv=await getOne("speed",id)}catch(e){}
+    S.saved=!!(sv&&sv.createdAt===R.createdAt);
+    S.res=R;S.status="ok";
+  }catch(err){
+    if(err===0||tok.cancel){S.status="cancel";if(oc===S)toast("측정을 취소했어요.")}
+    else if(err&&err.oc){S.status="fail";S.failStage=err.stage;S.why=err.why;S.tips=err.tips;S.manual=err.manual}
+    else{S.status="fail";S.failStage=S.stage;S.why="예상하지 못한 오류가 났어요: "+((err&&err.message)||err);S.tips=[];S.manual=false}
+  }finally{
+    if(hv){try{hv.removeAttribute("src");hv.load()}catch(e){}}
+    if(wl){try{wl.release()}catch(e){}}
+    ocRun=false;renderOC();
+    if(S.status==="ok"&&oc===S)toast("측정이 끝났어요.");
+  }
+}
+
+/* ---------- 6단계 화면: AI 자세 분석 (MediaPipe Pose, 기기 안에서 처리) ---------- */
+let poseData=null,poRun=null,PL=null;
+const MPV="https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14",MPM="https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/1/pose_landmarker_full.task";
+const getHand=()=>{try{return localStorage.getItem("nijiHand")==="L"?"L":"R"}catch(e){return"R"}};
+async function getLandmarker(){
+  if(PL)return PL;
+  const mod=await import(MPV+"/vision_bundle.mjs"),fs=await mod.FilesetResolver.forVisionTasks(MPV+"/wasm");
+  for(const d of["GPU","CPU"]){try{PL=await mod.PoseLandmarker.createFromOptions(fs,{baseOptions:{modelAssetPath:MPM,delegate:d},runningMode:"IMAGE",numPoses:1});return PL}catch(e){if(d==="CPU")throw e}}}
+const savePose=r=>tx(["pose"],"readwrite",t=>{t.objectStore("pose").put(r)});
+const SK=[[11,12],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24],[23,24],[23,25],[25,27],[24,26],[26,28]];
+function drawPose(g,t,X,Y,dp){
+  let b=null,bd=0.13;for(const f of poseData.frames){const d=Math.abs(f.t-t);if(d<bd){bd=d;b=f}}if(!b)return;
+  const ok=i=>b.lm[i]&&b.lm[i][2]>=VIS;g.strokeStyle="#ffd24d";g.lineWidth=3*dp;g.beginPath();
+  for(const[a,c]of SK)if(ok(a)&&ok(c)){g.moveTo(X(b.lm[a][0]),Y(b.lm[a][1]));g.lineTo(X(b.lm[c][0]),Y(b.lm[c][1]))}g.stroke();
+  g.fillStyle="#fff";for(const i of[11,12,13,14,15,16,23,24,25,26,27,28])if(ok(i)){g.beginPath();g.arc(X(b.lm[i][0]),Y(b.lm[i][1]),3.5*dp,0,6.3);g.fill()}}
+async function runPose(){
+  if(!cur||poRun)return;const my={cancel:false},id=cur.id;poRun=my;renderPose();
+  const txt=m=>{const e=$("poTxt");if(e)e.textContent=m},bar=p=>{const e=$("poBar");if(e)e.style.width=p+"%"};
+  $("poCancel").onclick=()=>{my.cancel=true};let hv=null;
+  try{
+    txt("AI 자세 모델 불러오는 중… (처음 한 번은 인터넷이 필요해요. 영상은 밖으로 나가지 않아요)");
+    const pl=await getLandmarker();if(my.cancel)throw 0;
+    hv=document.createElement("video");hv.muted=true;hv.playsInline=true;hv.preload="auto";hv.src=curUrl;
+    await new Promise((ok,no)=>{hv.onloadedmetadata=ok;hv.onerror=()=>no(new Error("영상을 열지 못했어요."))});
+    const vw=hv.videoWidth,vh=hv.videoHeight,dur=hv.duration;if(!vw||!dur||!isFinite(dur))throw new Error("영상 크기나 길이를 읽지 못했어요.");
+    const hasT=!!(track&&track.id===id&&track.ok&&track.impact!=null&&track.fps),tI=hasT?track.impact/track.fps:null;
+    let t0=0,t1=Math.min(dur-0.02,6),st=1/20;if(hasT){t0=Math.max(0,tI-1.5);t1=Math.min(dur-0.02,tI+0.7);st=1/30}
+    st=Math.max(st,(t1-t0)/120);
+    const cw=Math.min(720,vw),ch=Math.round(vh*cw/vw),cv=document.createElement("canvas");cv.width=cw;cv.height=ch;const g=cv.getContext("2d");
+    const frames=[];let tried=0;const N=Math.floor((t1-t0)/st)+1;
+    for(let k=0;k<N;k++){
+      if(my.cancel)throw 0;const t=t0+k*st;await seekTo(hv,t);g.drawImage(hv,0,0,cw,ch);tried++;
+      const r=pl.detect(cv),l=r&&r.landmarks&&r.landmarks[0];
+      if(l)frames.push({t:+t.toFixed(4),lm:l.map(p=>[+p.x.toFixed(4),+p.y.toFixed(4),+(p.visibility==null?1:p.visibility).toFixed(2)])});
+      if(k%3===0){txt("자세 찾는 중… "+(k+1)+" / "+N+" 장면");bar(Math.round(k/N*95))}
+      await new Promise(r=>setTimeout(r,0))}
+    const D={w:vw,h:vh,frames,impactT:tI},res=analyzePose(D,getHand());
+    poseData={id,w:vw,h:vh,frames,impactT:tI,tried,hand:getHand(),result:res,createdAt:Date.now()};
+    try{await savePose(poseData)}catch(e){toast("자세 결과를 저장하지 못했어요. 저장 공간을 확인해 주세요.",4000)}
+  }catch(err){
+    if(!my.cancel&&err!==0){poseData={id,w:0,h:0,frames:[],tried:0,hand:getHand(),result:{ok:false,why:(err&&err.message)||"분석 중 오류가 났어요. 인터넷 연결을 확인하고 다시 해 보세요."},createdAt:Date.now()}}
+    else toast("분석을 취소했어요.")
+  }finally{if(hv){hv.removeAttribute("src");hv.load()}poRun=null;renderPose();updateHome();if(overlayRedraw)overlayRedraw()}}
+function ringSVG(v){const c=2*Math.PI*52,d=v==null?0:v/100*c;return `<svg viewBox="0 0 120 120" style="width:140px;height:140px;display:block;margin:auto"><circle cx="60" cy="60" r="52" fill="none" stroke="#1f3166" stroke-width="12"/><circle cx="60" cy="60" r="52" fill="none" stroke="${v==null?"#1f3166":v>=80?"#3ddc97":v>=60?"#4da3ff":"#ffb454"}" stroke-width="12" stroke-linecap="round" stroke-dasharray="${d} ${c}" transform="rotate(-90 60 60)"/><text x="60" y="70" text-anchor="middle" fill="#fff" font-size="34" font-weight="800">${v==null?"보류":v}</text></svg>`}
+function renderPose(){
+  const b=$("poBox");if(!b)return;
+  if(!cur){b.innerHTML='<p class="muted">서브 분석에서 영상을 먼저 골라 주세요.</p>';return}
+  if(poRun){b.innerHTML='<p id="poTxt">준비 중…</p><div class="bar" style="margin-top:8px"><i id="poBar"></i></div><button class="btn sm" id="poCancel" style="margin-top:10px">취소</button><p class="muted" style="margin-top:8px">분석 중에는 화면을 켜 두세요.</p>';return}
+  const h=getHand(),pd=poseData&&poseData.id===cur.id?poseData:null,r=pd?pd.result:null;
+  const head=`<p class="muted" style="margin-bottom:8px">영상: <b style="color:#fff">${esc(cur.name)}</b></p>
+  <div class="row" style="margin-bottom:10px"><span>타격하는 손</span><select id="poHand" style="background:var(--navy2);color:#fff;border:1px solid var(--line);border-radius:8px;padding:8px;font:inherit"><option value="R"${h==="R"?" selected":""}>오른손잡이</option><option value="L"${h==="L"?" selected":""}>왼손잡이</option></select></div>
+  <p class="muted" style="margin-bottom:10px">손 설정이 틀리면 엉뚱한 팔을 보고 점수가 틀려요. 카메라가 좌우 어느 쪽에 있어도 상관없어요.</p>
+  <button class="btn pri" id="poGo" style="width:100%">🧍 ${r?"자세 다시 분석":"자세 분석 시작"}</button>`;
+  let body="";
+  if(r&&!r.ok)body=`<div style="margin-top:12px">결과 <span class="tag t-bad">분석 실패</span></div><p class="muted" style="margin-top:6px">${esc(r.why)}</p><p class="muted">임의의 점수를 만들지 않았어요.</p>`;
+  else if(r){
+    const bars=r.cats.map(c=>`<tr><td style="width:34%">${esc(c.name)}</td><td>${c.score==null?'<span class="tag t-warn">평가 보류</span>':`<div class="bar" style="height:8px;display:inline-block;width:62%;vertical-align:middle"><i style="width:${c.score}%"></i></div> <b>${c.score}</b>`}</td></tr>`).join("");
+    const items=r.cats.filter(c=>c.items.length).map(c=>`<p class="muted" style="margin-top:8px"><b style="color:#fff">${esc(c.name)}</b><br>${c.items.map(x=>esc(x.label)+" "+esc(x.txt)+" → <b style=\"color:#fff\">"+x.score+"점</b>").join("<br>")}</p>`).join("");
+    const li=a=>a.length?a.map(x=>"· "+x).join("<br>"):"";
+    body=`<div style="margin-top:14px;text-align:center"><div class="muted">종합 점수 (참고용)</div>${ringSVG(r.total)}${r.total==null?`<p class="muted">${esc(r.totalWhy)}</p>`:""}</div>
+    <table style="margin-top:10px">${bars}</table>
+    <h2 style="margin-top:14px;font-size:15px">잘한 점</h2><p class="muted">${r.strengths.length?li(r.strengths.map(x=>esc(x.label)+": "+esc(x.text))):"뚜렷하게 잘된 항목이 아직 없어요."}</p>
+    <h2 style="margin-top:12px;font-size:15px">개선할 점 · 교정 방법</h2><p class="muted">${r.fixes.length?li(r.fixes.map(x=>"<b style=\"color:#fff\">"+esc(x.label)+"</b> ("+esc(x.txt)+") "+esc(x.text))):"크게 고칠 항목이 보이지 않아요."}</p>
+    <h2 style="margin-top:12px;font-size:15px">다음 연습 목표</h2><p class="muted">${r.goals.length?li(r.goals.map(esc)):"지금 자세를 유지하며 속도를 높여 보세요."}</p>
+    <h2 style="margin-top:12px;font-size:15px">세부 점수</h2>${items}
+    <h2 style="margin-top:12px;font-size:15px">평가 보류 항목</h2><p class="muted">${r.holds.length?li(r.holds.map(x=>esc(x.cat)+" · "+esc(x.label)+": "+esc(x.why))):"없음"}</p>
+    <h2 style="margin-top:12px;font-size:15px">분석 정보</h2>
+    <table><tr><td>자세가 잡힌 장면</td><td>${r.nFrames}개 (시도 ${pd.tried}개)</td></tr><tr><td>임팩트 기준</td><td>${esc(r.impactSrc)} · ${r.impactT.toFixed(2)}초</td></tr><tr><td>타격하는 손</td><td>${r.hand==="R"?"오른손":"왼손"}</td></tr></table>
+    <p class="muted" style="margin-top:10px">※ 이 점수는 <b>전문 코칭 참고용</b>이고 실제 경기 능력을 나타내지 않아요. 한 대의 카메라(2차원) 관절 위치로만 계산해서 촬영 각도에 따라 달라지고, 기준값은 일반적인 서브 자세 기준을 바탕으로 한 것이며 아직 실제 선수 영상으로 검증하지 않았어요. 관절이 잘 안 보인 항목은 점수를 만들지 않고 보류했어요. 영상 분석 화면의 "관절" 표시로 AI가 잡은 몸 위치를 직접 확인해 보세요.</p>`}
+  b.innerHTML=head+body;
+  $("poHand").onchange=async()=>{try{localStorage.setItem("nijiHand",$("poHand").value)}catch(e){}if(pd&&pd.frames.length){pd.hand=getHand();pd.result=analyzePose({w:pd.w,h:pd.h,frames:pd.frames,impactT:pd.impactT},getHand());try{await savePose(pd)}catch(e){}renderPose();updateHome();toast("저장된 자세로 점수를 다시 계산했어요.")}};
+  $("poGo").onclick=runPose}
+
+
+/* ---------- 7단계: 기록 관리·통계 ---------- */
+const gAll=s=>new Promise(ok=>{try{const q=db.transaction(s).objectStore(s).getAll();q.onsuccess=()=>ok(q.result);q.onerror=()=>ok([])}catch(e){ok([])}});
+const putMany=(s,rows)=>tx([s],"readwrite",t=>{const o=t.objectStore(s);rows.forEach(r=>o.put(r))});
+let RC=[],PLY=[],rcF={p:"all",s:"all"},tmId=null;
+const SV={1:"1차 서브",2:"2차 서브"},SD={D:"오른쪽(듀스)",A:"왼쪽(애드)"},RS={in:"성공",out:"실패"},DR={W:"와이드",B:"바디",T:"T"};
+const sd=t=>{const d=new Date(t);return (d.getMonth()+1)+"/"+d.getDate()};
+const pn=id=>{const p=PLY.find(x=>x.id===id);return p?p.name:""};
+async function buildRecords(){
+  const[vs,sp,po,tg,pl,hs]=await Promise.all([getAll(),gAll("speed"),gAll("pose"),gAll("tags"),gAll("players"),gAll("hist")]);
+  PLY=pl.sort((a,b)=>a.createdAt-b.createdAt);
+  const M=new Map(hs.map(h=>[h.id,{...h,vid:false}])),S=new Map(sp.map(x=>[x.id,x])),P=new Map(po.map(x=>[x.id,x])),T=new Map(tg.map(x=>[x.id,x]));
+  for(const v of vs){
+    const s=S.get(v.id),p=P.get(v.id);
+    if(!s&&!p&&!T.has(v.id)&&!M.has(v.id))continue;
+    const o=M.get(v.id)||{id:v.id};
+    Object.assign(o,{name:v.name,createdAt:v.createdAt,vid:true});
+    if(s){o.sOk=!!s.ok;o.kmh=s.ok?s.kmh:null;o.lv=s.ok?s.lv:null;o.avg=s.ok?s.avg:null;o.max=s.ok?s.max:null}
+    if(p)o.ps=p.result&&p.result.ok&&p.result.total!=null?p.result.total:null;
+    M.set(v.id,o);
+  }
+  RC=[...M.values()].map(o=>(o.tag=T.get(o.id)||{},o)).sort((a,b)=>b.createdAt-a.createdAt);
+  try{await putMany("hist",RC.map(({tag,vid,...r})=>r))}catch(e){}
+}
+const rcPass=r=>(rcF.p==="all"||(rcF.p==="none"?!pn(r.tag.player):r.tag.player===rcF.p))&&(rcF.s==="all"||String(r.tag.serve)===rcF.s);
+function lineSVG(v,lab,col,mn,mx){
+  if(v.length<2)return '<p class="muted">기록이 2개 이상 쌓이면 그래프가 나와요.</p>';
+  const W=320,H=140,l=34,r=8,t=10,b=22;let lo=mn!=null?mn:Math.min(...v),hi=mx!=null?mx:Math.max(...v);
+  if(mn==null){const pad=Math.max(3,(hi-lo)*.15);lo=Math.floor(lo-pad);hi=Math.ceil(hi+pad)}
+  const X=i=>l+i*(W-l-r)/(v.length-1),Y=y=>t+(hi-y)*(H-t-b)/(hi-lo);let g="";
+  for(let k=0;k<=3;k++){const y=lo+(hi-lo)*k/3;g+=`<line x1="${l}" x2="${W-r}" y1="${Y(y)}" y2="${Y(y)}" stroke="#1f3166"/><text x="${l-4}" y="${Y(y)+4}" text-anchor="end" font-size="10" fill="#9fb0d6">${Math.round(y)}</text>`}
+  g+=`<polyline points="${v.map((y,i)=>X(i)+","+Y(y)).join(" ")}" fill="none" stroke="${col}" stroke-width="2.5"/>`+v.map((y,i)=>`<circle cx="${X(i)}" cy="${Y(y)}" r="3.5" fill="${col}"/>`).join("")+`<text x="${l}" y="${H-5}" font-size="10" fill="#9fb0d6">${lab[0]}</text><text x="${W-r}" y="${H-5}" text-anchor="end" font-size="10" fill="#9fb0d6">${lab[lab.length-1]}</text>`;
+  return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block">${g}</svg>`;
+}
+function drawRecords(){
+  if(!["all","none"].includes(rcF.p)&&!PLY.some(p=>p.id===rcF.p))rcF.p="all";
+  const A=RC.filter(rcPass),V=A.filter(r=>r.kmh!=null&&r.lv>=1),R=V.slice(0,10),low=A.filter(r=>r.kmh!=null&&r.lv<1).length;
+  const f=n=>Math.round(n),av=a=>a.length?f(a.reduce((x,y)=>x+y,0)/a.length):"--",mx=a=>a.length?f(Math.max(...a)):"--";
+  const PS=A.filter(r=>r.ps!=null).slice(0,10),TT=A.filter(r=>r.tag.result==="in"||r.tag.result==="out"),inn=TT.filter(r=>r.tag.result==="in").length;
+  const byS=n=>V.filter(r=>r.tag.serve==n).map(r=>r.kmh);
+  const bands=[[0,100],[100,120],[120,140],[140,160],[160,999]].map(([a,b])=>`<tr><td>${b>=999?a+" 이상":a+" ~ "+b}</td><td>${V.filter(r=>r.kmh>=a&&r.kmh<b).length}회</td></tr>`).join("");
+  let cmp="";if(V.length>=2){const d=V[0].kmh-V[1].kmh;cmp=`<p style="margin:10px 0 0">가장 최근 <b>${f(V[0].kmh)}</b> km/h · 바로 전보다 <b style="color:${d>=0?"var(--ok)":"var(--bad)"}">${d>=0?"+":""}${d.toFixed(0)}</b> km/h</p>`}
+  const sv=V.slice(0,20).reverse(),ps=A.filter(r=>r.ps!=null).slice(0,20).reverse();
+  const row=r=>{const t=r.tag,c=[],add=s=>c.push(`<span class="tag t-n">${esc(s)}</span>`);
+    if(pn(t.player))add("👤 "+pn(t.player));if(t.serve)add(SV[t.serve]);if(t.side)add(SD[t.side]);if(t.result)add(RS[t.result]);if(t.dir)add(DR[t.dir]);
+    const sp=r.kmh!=null?`<b style="font-size:22px">${f(r.kmh)}</b> km/h <span class="tag ${["t-bad","t-warn","t-ok"][r.lv]}">${["낮음","보통","높음"][r.lv]}</span>`:r.sOk===false?'<span class="tag t-bad">측정 실패</span>':'<span class="muted">속도 없음</span>';
+    return `<button class="rrow" data-id="${r.id}"><div class="rl"><b>${esc(r.name)}</b><span class="muted">${fmtDate(r.createdAt)}${r.vid?"":" · 영상 지움"}</span></div><div>${sp}${r.ps!=null?` · 자세 <b>${r.ps}</b>점`:""}</div><div class="rc">${c.join("")}${t.memo?`<span class="muted">${esc(t.memo)}</span>`:""}</div></button>`};
+  const po='<option value="all">전체 선수</option><option value="none">선수 미지정</option>'+PLY.map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join("");
+  $("rcTop").innerHTML=`
+  <div class="card noprint"><h2>선수</h2><div class="row">${PLY.length?PLY.map(p=>`<span class="tag t-n">${esc(p.name)} (${p.hand==="L"?"왼손":"오른손"}) <span data-pd="${p.id}" style="margin-left:6px;color:var(--bad);cursor:pointer">✕</span></span>`).join(""):'<span class="muted">등록된 선수가 없어요.</span>'}</div><button class="btn sm" id="plAdd" style="margin-top:10px">👤 선수 추가</button></div>
+  <div class="card"><div class="row noprint" style="margin-bottom:12px"><select id="rfP" class="fsel" style="flex:1">${po}</select><select id="rfS" class="fsel" style="flex:1"><option value="all">1·2차 전체</option><option value="1">1차 서브</option><option value="2">2차 서브</option></select></div>
+    <div class="grid3"><div class="mini"><div class="v">${mx(V.map(r=>r.kmh))}</div><div class="l">개인 최고 km/h</div></div><div class="mini"><div class="v">${av(R.map(r=>r.kmh))}</div><div class="l">최근 10회 평균</div></div><div class="mini"><div class="v">${mx(R.map(r=>r.kmh))}</div><div class="l">최근 10회 최고</div></div></div>
+    <div class="grid3" style="margin-bottom:0"><div class="mini"><div class="v">${V.length}</div><div class="l">속도 기록 수</div></div><div class="mini"><div class="v">${av(PS.map(r=>r.ps))}</div><div class="l">자세 평균(10회)</div></div><div class="mini"><div class="v">${TT.length?f(inn/TT.length*100)+"%":"--"}</div><div class="l">서브 성공률</div></div></div>
+    ${cmp}
+    <table style="margin-top:10px"><tr><td>1차 서브 평균</td><td>${av(byS(1))} km/h</td></tr><tr><td>2차 서브 평균</td><td>${av(byS(2))} km/h</td></tr></table>
+    <h2 style="margin-top:12px;font-size:14px">속도 구간별 횟수 (km/h)</h2><table>${bands}</table>
+    <p class="muted" style="margin-top:8px">통계에는 신뢰도 "보통" 이상인 속도만 넣어요.${low?` (신뢰도 낮음 ${low}개는 뺐어요)`:""} 모두 단일 카메라 추정값이고 레이더 측정값이 아니에요.</p></div>
+  <div class="card"><h2>속도 변화 (최근 20회)</h2>${lineSVG(sv.map(r=>r.kmh),sv.map(r=>sd(r.createdAt)),"#4da3ff")}</div>
+  <div class="card"><h2>자세 점수 변화 (최근 20회)</h2>${lineSVG(ps.map(r=>r.ps),ps.map(r=>sd(r.createdAt)),"#3ddc97",0,100)}</div>
+  <div class="card"><h2>기록 목록 (${A.length}개)</h2><p class="muted noprint" style="margin-bottom:8px">기록을 누르면 선수·1차/2차·결과·방향·메모를 적을 수 있어요.</p>${A.length?A.map(row).join(""):'<p class="muted">아직 기록이 없어요. 영상에서 속도 계산이나 자세 분석을 하면 여기에 쌓여요.</p>'}</div>`;
+  $("rfP").value=rcF.p;$("rfS").value=rcF.s;
+  $("rfP").onchange=e=>{rcF.p=e.target.value;const p=PLY.find(x=>x.id===rcF.p);if(p){try{localStorage.setItem("nijiHand",p.hand)}catch(x){}}drawRecords()};
+  $("rfS").onchange=e=>{rcF.s=e.target.value;drawRecords()};
+  $("plAdd").onclick=addPlayer;
+  document.querySelectorAll("[data-pd]").forEach(x=>x.onclick=()=>delPlayer(x.dataset.pd));
+  document.querySelectorAll(".rrow").forEach(b=>b.onclick=()=>openTag(b.dataset.id));
+}
+async function addPlayer(){
+  const n=(prompt("선수 이름을 적어 주세요")||"").trim().slice(0,20);if(!n)return;
+  const isR=confirm("오른손잡이이면 [확인], 왼손잡이이면 [취소]를 누르세요.");
+  await putMany("players",[{id:"p"+Date.now(),name:n,hand:isR?"R":"L",createdAt:Date.now()}]);renderAll()}
+async function delPlayer(id){
+  const p=PLY.find(x=>x.id===id);if(!p||!confirm(p.name+" 선수를 지울까요? 기록은 그대로 남아요."))return;
+  await tx(["players"],"readwrite",t=>{t.objectStore("players").delete(id)});if(rcF.p===id)rcF.p="all";renderAll()}
+function openTag(id){
+  const r=RC.find(x=>x.id===id);if(!r)return;tmId=id;const t=r.tag;
+  $("tmT").textContent=r.name;
+  $("tmP").innerHTML='<option value="">선수 없음</option>'+PLY.map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join("");
+  $("tmP").value=pn(t.player)?t.player:(PLY.some(p=>p.id===rcF.p)?rcF.p:"");
+  $("tmS").value=t.serve||"";$("tmD").value=t.side||"";$("tmR").value=t.result||"";$("tmW").value=t.dir||"";$("tmM").value=t.memo||"";
+  $("tmOpen").style.display=r.vid?"":"none";$("tagM").classList.add("on")}
+const closeTag=()=>{$("tagM").classList.remove("on");tmId=null};
+$("tmClose").onclick=closeTag;
+$("tagM").onclick=e=>{if(e.target.id==="tagM")closeTag()};
+$("tmSave").onclick=async()=>{
+  if(!tmId)return;
+  await putMany("tags",[{id:tmId,player:$("tmP").value,serve:$("tmS").value,side:$("tmD").value,result:$("tmR").value,dir:$("tmW").value,memo:$("tmM").value.trim(),updatedAt:Date.now()}]);
+  closeTag();await renderAll();toast("저장했어요.")};
+$("tmOpen").onclick=async()=>{const id=tmId;closeTag();await selectVideo(id);show("serve")};
+$("tmDel").onclick=async()=>{
+  const id=tmId;if(!id||!confirm("이 기록(속도·자세 점수·메모)을 지울까요? 영상은 그대로예요."))return;
+  await tx(["speed","pose","tags","hist"],"readwrite",t=>{["speed","pose","tags","hist"].forEach(s=>t.objectStore(s).delete(id))});
+  if(cur&&cur.id===id){speedRes=null;poseData=null}
+  closeTag();await renderAll();updateHome();toast("기록을 지웠어요.")};
+async function renderAll(){await renderVideos();try{await buildRecords()}catch(e){RC=[]}drawRecords()}
+function dl(name,blob){const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{a.remove();URL.revokeObjectURL(a.href)},1500)}
+const stamp=()=>new Date().toISOString().slice(0,10).replace(/-/g,"");
+$("rcCsv").onclick=()=>{
+  const q=s=>'"'+String(s==null?"":s).replace(/"/g,'""')+'"',h=["날짜","영상","선수","서브","코트","결과","방향","임팩트속도(km/h)","신뢰도","평균속도","최고속도","자세점수","메모"];
+  const rows=RC.map(r=>[new Date(r.createdAt).toLocaleString("ko-KR"),r.name,pn(r.tag.player),SV[r.tag.serve]||"",SD[r.tag.side]||"",RS[r.tag.result]||"",DR[r.tag.dir]||"",r.kmh!=null?Math.round(r.kmh):"",r.lv!=null?["낮음","보통","높음"][r.lv]:"",r.avg!=null?Math.round(r.avg):"",r.max!=null?Math.round(r.max):"",r.ps!=null?r.ps:"",r.tag.memo||""]);
+  dl("niji-speed-"+stamp()+".csv",new Blob(["\ufeff"+[h,...rows].map(r=>r.map(q).join(",")).join("\r\n")],{type:"text/csv;charset=utf-8"}));toast("CSV 파일을 저장했어요.")};
+$("rcBak").onclick=async()=>{
+  const d={app:"niji-tennis-speed",v:1,at:Date.now(),players:PLY,tags:await gAll("tags"),hist:RC.map(({tag,vid,...r})=>r)};
+  dl("niji-speed-backup-"+stamp()+".json",new Blob([JSON.stringify(d)],{type:"application/json"}));toast("백업 파일을 저장했어요.")};
+$("rcRes").onclick=()=>$("rcFile").click();
+$("rcFile").onchange=async e=>{
+  const f=e.target.files[0];e.target.value="";if(!f)return;
+  try{const d=JSON.parse(await f.text());if(d.app!=="niji-tennis-speed"||!Array.isArray(d.hist))throw 0;
+    if(!confirm("백업 기록 "+d.hist.length+"개를 불러올까요? 같은 기록은 덮어써요."))return;
+    await putMany("players",(d.players||[]).filter(x=>x&&x.id));await putMany("tags",(d.tags||[]).filter(x=>x&&x.id));await putMany("hist",d.hist.filter(x=>x&&x.id));
+    await renderAll();updateHome();toast("기록을 불러왔어요.")}
+  catch(err){toast("백업 파일이 아니에요. 내보낸 .json 파일을 골라 주세요.",3500)}};
+$("rcPrt").onclick=()=>{show("records");setTimeout(()=>window.print(),300)};
+
+/* ---------- 8단계: 앱 설치·오프라인 ---------- */
+let dip=null;
+window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();dip=e;$("instBtn").style.display="inline-block"});
+window.addEventListener("appinstalled",()=>{$("instBtn").style.display="none";toast("설치했어요!")});
+$("instBtn").onclick=async()=>{if(!dip)return;dip.prompt();try{await dip.userChoice}catch(e){}dip=null;$("instBtn").style.display="none"};
+(()=>{const st=matchMedia("(display-mode: standalone)").matches||navigator.standalone,ios=/iphone|ipad/i.test(navigator.userAgent);
+  $("instTxt").innerHTML=st?"이미 앱으로 쓰고 있어요 ✔":ios?"아이폰: 사파리 아래 <b>공유 버튼(□↑)</b> → <b>홈 화면에 추가</b>를 누르세요.":"안드로이드: 크롬 오른쪽 위 <b>⋮</b> → <b>홈 화면에 추가</b>를 누르세요. 아래 버튼이 보이면 그걸 눌러도 돼요.";
+  const o=$("offTxt");
+  if(!("serviceWorker" in navigator))o.textContent="이 브라우저는 오프라인 저장을 지원하지 않아요.";
+  else navigator.serviceWorker.ready.then(()=>{o.innerHTML="오프라인 준비 완료 ✔ 인터넷이 없어도 앱이 열려요.<br>단, <b>자세 분석(AI)</b>은 처음 한 번 인터넷으로 분석해야 이후 오프라인에서도 돼요."}).catch(()=>{o.textContent="아직 준비 중이에요. 인터넷에 연결한 채 앱을 한 번 열어 주세요."});
+  setTimeout(()=>{if(/확인 중/.test(o.textContent))o.textContent="https 주소(GitHub Pages)에서 열면 오프라인이 준비돼요."},4000)})();
+
 /* ---------- 시작 ---------- */
-openDB().then(refreshLists).catch(()=>{toast("이 브라우저에서는 영상 저장을 사용할 수 없어요.",4500)});
+openDB().then(()=>{refreshLists();updateHome()}).catch(()=>{toast("이 브라우저에서는 영상 저장을 사용할 수 없어요.",4500)});
 </script>
 <script>
 if("serviceWorker" in navigator){
