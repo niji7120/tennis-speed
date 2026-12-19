@@ -932,13 +932,22 @@ function measureSpeed(tr,cal){
     all=pts.filter(p=>p.f>=fRef),f0=all.length?all[0].f:fRef,pxS=Math.max(1,tr.w/640),
     obs=all.map(p=>({f:p.f,t:(p.f-f0)/fps,x:p.x,y:p.y})).filter(o=>o.t<=0.7);
   if(obs.length<6)return fail((hasImp?"임팩트 뒤로 공이 ":"공이 ")+obs.length+"프레임밖에 보이지 않아요. 최소 6프레임이 필요해요. 프레임이 높은(120fps 이상) 영상으로 다시 찍어 보세요.");
+  const rough=why=>{const Z=2.4,P=obs.filter(o=>o.t<=0.12).map(o=>({t:o.t,g:rayHit(cal.pose,o.x,o.y,Z)})).filter(q=>q.g);
+    if(P.length<4)return fail(why);
+    const m=k=>{const n=P.length,tm=P.reduce((a,q)=>a+q.t,0)/n,gm=P.reduce((a,q)=>a+q.g[k],0)/n;let nu=0,de=0;P.forEach(q=>{nu+=(q.t-tm)*(q.g[k]-gm);de+=(q.t-tm)*(q.t-tm)});return de>0?nu/de:null};
+    const vx=m(0),vy=m(1);if(vx==null||vy==null)return fail(why);
+    const kmh=Math.hypot(vx,vy)*3.6;
+    if(!(kmh>=40&&kmh<=260))return fail(why+" (간이 계산도 해 봤지만 값이 말이 안 돼서 버렸어요)");
+    const tEnd=P[P.length-1].t||0.1;
+    return{ok:true,rough:true,kmh,sig:0.12*kmh,avg:kmh,max:kmh,segs:[],dist:kmh/3.6*tEnd,tEnd,n:P.length,nObs:obs.length,f0,f1:Math.round(f0+tEnd*fps),fps,rmsN:0,z0:Z,imp:[0,0],dS:null,lv:0,
+      why:["⚠ 간이 계산이에요(참고용). 공 높이를 약 2.4m로 가정하고 처음 "+P.length+"프레임의 움직임만 썼어요. 오차가 ±25% 정도일 수 있어요.","⚠ 정밀 계산이 안 된 이유: "+why],halfM:0,hasImp,cd:CD0,fixedBy:false}};
   const W=fitWindow(obs,dragK(CD0),cal.pose,pxS);
-  if(W.fail)return fail("물리 모델로 공의 비행을 설명하지 못했어요: "+W.fail+" 임의의 속도를 만들지 않았어요.");
+  if(W.fail)return rough("물리 모델로 공의 비행을 설명하지 못했어요: "+W.fail+" 임의의 속도를 만들지 않았어요.");
   const th=W.th,sub=W.sub,s0=Math.hypot(th[3],th[4],th[5]),sig=speedSigma(th,sub,dragK(CD0),cal.pose,W.r,pxS);
-  if(sig==null)return fail("공의 움직임이 카메라 방향과 거의 같아서 거리를 구분할 수 없어요(속도 오차를 계산할 수 없음). 카메라를 코트 옆쪽에 두고 찍어 보세요.");
+  if(sig==null)return rough("공의 움직임이 카메라 방향과 거의 같아서 거리를 구분할 수 없어요(속도 오차를 계산할 수 없음). 카메라를 코트 옆쪽에 두고 찍어 보세요.");
   const sp2=[0.45,0.68].map(cd=>Math.hypot(...lm(th,sub,dragK(cd),cal.pose,25).th.slice(3))),
     halfM=Math.max(Math.abs(sp2[0]-s0),Math.abs(sp2[1]-s0)),tot=Math.hypot(sig,halfM)*3.6,kmh=s0*3.6,rel=tot/kmh;
-  if(rel>0.35)return fail("계산은 됐지만 오차가 너무 커요(약 ±"+Math.round(2*tot)+"km/h). 이런 숫자는 내지 않아요. 카메라 위치를 바꿔 다시 찍어 보세요.");
+  if(rel>0.35)return rough("계산은 됐지만 오차가 너무 커요(약 ±"+Math.round(2*tot)+"km/h). 이런 숫자는 내지 않아요. 카메라 위치를 바꿔 다시 찍어 보세요.");
   const tEnd=sub[sub.length-1].t,dt=0.005,N=Math.max(2,Math.ceil(tEnd/dt)),ts=[];for(let i=0;i<=N;i++)ts.push(Math.min(tEnd,i*dt));
   const S=simulate(th,ts,dragK(CD0)),cum=[0];for(let i=1;i<S.length;i++)cum.push(cum[i-1]+Math.hypot(S[i][0]-S[i-1][0],S[i][1]-S[i-1][1],S[i][2]-S[i-1][2]));
   const sp=S.map(s=>Math.hypot(s[3],s[4],s[5])*3.6),segs=[];
