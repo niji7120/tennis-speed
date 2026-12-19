@@ -157,17 +157,14 @@ body{overscroll-behavior-y:none}
 <div class="app">
 <nav id="nav">
   <div class="brand">NIJI TENNIS SPEED<small>서브 속도·자세 분석</small></div>
-  <button data-v="home" class="on"><span class="ic">🏠</span>홈</button>
-  <button data-v="serve"><span class="ic">🎾</span>서브 분석</button>
-  <button data-v="video"><span class="ic">🎞️</span>영상 분석</button>
-  <button data-v="pose"><span class="ic">🧍</span>자세 분석</button>
-  <button data-v="records"><span class="ic">📊</span>기록 관리</button>
+  <button data-v="serve" class="on"><span class="ic">🎾</span>측정</button>
+  <button data-v="records"><span class="ic">📊</span>기록</button>
   <button data-v="settings"><span class="ic">⚙️</span>설정</button>
 </nav>
 
 <main>
 <!-- 홈 -->
-<section class="view on" id="v-home">
+<section class="view" id="v-home">
   <h1>NIJI TENNIS SPEED</h1>
   <div class="notice">지금은 <b>8단계</b>까지 됐어요. 속도·자세 기록은 <b>기록 관리</b>에서 그래프와 통계로 볼 수 있고, 설정에서 <b>홈 화면에 앱으로 설치</b>할 수 있어요. 아래 숫자는 신뢰도 "보통" 이상인 속도만 모아요.</div>
   <div class="card hero">
@@ -192,15 +189,15 @@ body{overscroll-behavior-y:none}
 </section>
 
 <!-- 서브 분석 -->
-<section class="view" id="v-serve">
-  <h1>서브 분석</h1>
+<section class="view on" id="v-serve">
+  <h1>서브 속도 측정</h1>
   <div class="drop">
-    <p style="margin-bottom:10px">갤러리나 파일에서 서브 영상을 골라주세요</p>
-    <button class="btn pri" id="pickBtn" style="display:inline-block;padding:16px 28px">📂 영상 선택</button>
+    <button class="btn pri" id="pickBtn" style="width:100%;padding:22px;font-size:19px">📂 영상 선택</button>
     <input type="file" id="file" accept="video/*" hidden>
-    <p class="muted" style="margin-top:10px">MP4, MOV 등 이 기기 브라우저에서 재생되는 영상 · 1GB 이하, 30초 이내 권장<br>120fps 이상 영상을 권장해요</p>
+    <button class="btn" id="goCam2" style="width:100%;margin-top:10px">📷 직접 촬영</button>
+    <button id="goList" style="display:none"></button>
+    <p class="muted" style="margin-top:14px;text-align:left">잘 측정되는 영상 조건<br>① 삼각대에 고정 ② 코트 네 모서리가 다 보이게 ③ 슬로모션(120fps 이상) ④ 서브 1개만 담은 5~10초</p>
   </div>
-  <div class="btns"><button class="btn" id="goCam2">📷 직접 촬영하기</button><button class="btn" id="goList">🗂️ 저장된 영상</button></div>
   <div class="card" id="prog" style="display:none">
     <p id="progTxt" style="margin-bottom:8px">영상 정보를 읽는 중…</p>
     <div class="bar"><i id="progBar"></i></div>
@@ -211,7 +208,8 @@ body{overscroll-behavior-y:none}
 
 <!-- 영상 분석 -->
 <section class="view" id="v-video">
-  <h1>영상 분석</h1>
+  <h1>상세 결과</h1>
+  <div class="row" style="margin-bottom:10px"><button class="btn sm" onclick="show('serve')">← 측정 화면</button><button class="btn sm" onclick="show('pose')">🧍 자세 분석</button></div>
   <div class="wide">
     <div>
       <div class="card" id="player"><p class="muted">서브 분석에서 영상을 고르면 여기서 볼 수 있어요.</p></div>
@@ -229,6 +227,7 @@ body{overscroll-behavior-y:none}
 <!-- 자세 -->
 <section class="view" id="v-pose">
   <h1>자세 분석</h1>
+  <button class="btn sm" onclick="show('video')" style="margin-bottom:10px">← 상세 결과</button>
   <div class="card" id="poBox"><p class="muted">서브 분석에서 영상을 먼저 골라 주세요.</p></div>
 </section>
 
@@ -416,7 +415,7 @@ function fpsAdvice(fps){
 }
 
 /* ---------- 영상 선택/업로드 ---------- */
-let cur=null,curUrl=null,token={cancel:false};
+let cur=null,curUrl=null,token={cancel:false},manFps=0;
 $("pickBtn").onclick=()=>$("file").click();
 $("progCancel").onclick=()=>{token.cancel=true;$("prog").style.display="none";toast("취소했어요.")};
 $("file").onchange=async e=>{
@@ -466,10 +465,12 @@ function infoRows(m){
 }
 function renderSelected(){
   if(!cur)return;
-  $("sel").innerHTML=`<div class="card"><video src="${curUrl}" controls playsinline></video></div>
-  <div class="card"><h2>영상 정보</h2>${infoRows(cur)}</div>
-  <button class="btn pri" id="startAnalyze" style="width:100%">⚡ 서브 속도 측정</button>
-  <div id="ocBox"></div>`;
+  $("sel").innerHTML=`<div class="card"><video src="${curUrl}" controls playsinline style="max-height:40vh"></video></div>
+  <div class="card"><label class="muted" for="fpsPick">촬영 FPS (모르면 '자동')</label><select id="fpsPick" class="fsel" style="margin-top:6px"><option value="0">자동 (추천)</option><option value="30">30</option><option value="60">60</option><option value="120">120</option><option value="240">240</option></select></div>
+  <button class="btn pri" id="startAnalyze" style="width:100%;padding:22px;font-size:19px">⚡ 속도 측정 시작</button>
+  <div id="ocBox"></div>
+  <details class="card" style="margin-top:12px"><summary>영상 정보 보기</summary><div style="margin-top:8px">${infoRows(cur)}</div></details>`;
+  $("fpsPick").value=String(manFps);$("fpsPick").onchange=e=>{manFps=parseInt(e.target.value)||0};
   $("startAnalyze").onclick=startOneClick;
   renderOC();
   initPlayer(curUrl,cur);
@@ -1204,7 +1205,7 @@ function findBalls(d,pY,W,H,Y,lab){
         if((lab[q]===1||lab[q]===2)&&sp<4090){lab[q]+=2;st[sp++]=q}}}
     const w=x1-x0+1,h=y1-y0+1,fill=a/(w*h),asp=Math.max(w,h)/Math.min(w,h);
     if(a<2||a>Amax||asp>3.2||fill<0.35)continue;
-    const strict=sc>=Math.max(2,a*0.3);
+    const strict=sc>=Math.max(1,a*0.2);
     out.push({x:sx/a,y:sy/a,a,st:strict,sc:(strict?1:0.4)*Math.min(1,a/8)*fill})}
   return out.sort((p,q)=>q.sc-p.sc).slice(0,10)}
 /* 후보들을 프레임 순서로 이어서 공의 길 만들기 (놓치면 최대 3프레임까지 건너뜀) */
@@ -1263,7 +1264,7 @@ function drawTrack(g,f,X,Y,dp,sB,sT,sI){
 function renderTrack(){
   const b=$("trBody");if(!b)return;if(trRun)return;
   if(!cur){b.innerHTML="영상을 선택하지 않았어요.";return}
-  const go=`<div class="btns" style="margin:10px 0 0"><button class="btn pri sm" id="trGo">🎾 공 찾기 시작</button></div><div class="row" style="margin-top8px"><span class="muted">시작 위치(초)</span><input type="number" id="trS" value="0" min="0" step="0.5" style="width:80px;background:#000;color:#fff;border:1px solid var(--line);border-radius:8px;padding:6px"></div>`.replace("margin-top8px","margin-top:8px");
+  const go=`<div class="btns" style="margin:10px 0 0"><button class="btn pri sm" id="trGo">🎾 공 찾기 시작</button></div><div class="row" style="margin-top:8px"><span class="muted">시작 위치(초)</span><input type="number" id="trS" value="0" min="0" step="0.5" style="width:80px;background:#000;color:#fff;border:1px solid var(--line);border-radius:8px;padding:6px"></div>`.replace("margin-top8px","margin-top:8px");
   const t=track&&track.id===cur.id?track:null;
   if(!t)b.innerHTML="<p>영상에서 공을 자동으로 찾아 따라가요. 서브 한 번이 들어 있는 짧은 영상이 좋아요. 영상은 기기 밖으로 나가지 않아요.</p>"+go;
   else if(!t.ok)b.innerHTML=`<div>결과 <span class="tag t-bad">실패</span></div><p class="muted" style="margin:6px 0">${esc(t.why)}</p><p class="muted">임의의 공 위치를 만들지 않았어요. 삼각대로 고정하고 밝은 곳에서, 120fps 이상으로 다시 찍어 보세요.</p>`+go;
@@ -1418,10 +1419,10 @@ function renderOC(){
     <div style="margin-top:6px">측정 오차 <b>±${e} km/h</b> <span class="muted">(${k-e}~${k+e})</span></div>
     <div style="margin-top:6px">신뢰도 <span class="tag ${tg[0]}">${tg[1]}</span></div></div>
     ${R.lv===0?'<p class="muted" style="margin-top:10px">⚠ 신뢰도가 낮아서 참고용 숫자예요. 홈 화면 통계에는 넣지 않아요.</p>':""}
-    <p class="muted" style="margin:10px 0 6px">${R.why.map(esc).join("<br>")}</p>
+    <details style="margin-top:10px"><summary>측정 근거 보기</summary><p class="muted" style="margin:10px 0 6px">${R.why.map(esc).join("<br>")}</p>
     <table><tr><td>코트 보정</td><td>${esc(S.calTxt||"")}</td></tr>
     <tr><td>영상 FPS</td><td>${R.fps} fps</td></tr>
-    <tr><td>따라간 공</td><td>${esc(S.trTxt||"")}</td></tr></table>
+    <tr><td>따라간 공</td><td>${esc(S.trTxt||"")}</td></tr></table></details>
     <p class="muted" style="margin-top:8px">${S.saved?"✔ 결과를 이 기기에 저장했어요. 기록 관리에서 볼 수 있어요.":"⚠ 결과를 저장하지 못했어요. 설정에서 저장 공간을 확인해 주세요."}</p>
     <p class="muted" style="margin-top:6px">※ 실제로 잰 값이 아니라 코트 규격과 물리 모델로 계산한 <b>추정값</b>이에요. 자동으로 찾은 코트선이 맞는지는 <b>영상 분석 → 코트 보정</b>에서 초록 선으로 확인할 수 있어요.</p>
     <div class="ocgo"><button class="btn sm" id="ocDetail">🎞️ 상세 결과 보기</button><button class="btn sm" id="ocAgain">🔁 다시 측정</button></div></div>`;
@@ -1508,20 +1509,23 @@ async function startOneClick(){
     const vw=hv.videoWidth,vh=hv.videoHeight,dur=hv.duration;
     if(!vw||!vh||!dur||!isFinite(dur))throw ocErr(1,"영상 크기나 길이를 읽지 못했어요.");
     if(dur<1)throw ocErr(1,"영상이 너무 짧아요 ("+dur.toFixed(1)+"초). 서브 동작 전체가 들어 있는 영상을 올려 주세요.",["서브 준비부터 공이 날아가는 장면까지 들어 있어야 해요."]);
-    ocSet(S,1,"프레임 시간(FPS)을 확인하는 중… 몇 초 걸려요",40);
-    const mf=await measureFps(url);
-    if(!alive())throw 0;
-    if(!mf)throw ocErr(1,"영상의 프레임 시간표를 읽지 못해 FPS를 확인할 수 없어요. 시간을 모르면 속도를 계산할 수 없어서 측정을 중단했어요.");
-    const sf=Math.round(snapFps(mf.fps)||mf.fps);
-    const estimated=cur.source==="upload"&&(!cur.fps||/추정/.test(cur.fpsSrc||""));
-    if(!estimated&&cur.fps&&Math.abs(mf.fps-cur.fps)/cur.fps>0.05)
-      throw ocErr(1,"기록된 FPS("+cur.fps+")와 재생 시간표로 잰 FPS("+mf.fps.toFixed(1)+")가 달라요. 프레임 시간을 믿을 수 없어 중단했어요.");
-    if(mf.n>=8&&mf.drops/mf.n>0.10)
-      throw ocErr(1,"프레임 누락이 많이 의심돼요 ("+mf.drops+"/"+mf.n+"곳). 프레임 시간이 불확실해서 속도를 계산하지 않아요.",["편집·압축하지 않은 촬영 원본을 올려 주세요.","폰의 슬로모션(고fps) 모드로 다시 촬영해 보세요."]);
-    if(!cur.fps){/* 업로드 때 못 읽은 FPS를 재생 시간표로 확인했어요. 짐작값이 아니에요 */
-      cur.fps=sf;cur.fpsSrc="재생 시간표로 확인";
-      try{await tx(["videos"],"readwrite",t=>{t.objectStore("videos").put(cur)})}catch(e){}
-      const vi=$("vinfo");if(vi)vi.innerHTML=infoRows(cur)}
+    let mf=null;const useFps=manFps||0;
+    if(!useFps){
+      ocSet(S,1,"프레임 시간(FPS)을 확인하는 중… 몇 초 걸려요",40);
+      mf=await measureFps(url);
+      if(!alive())throw 0;
+      const HELP=["위의 [촬영 FPS]에서 실제 촬영한 값(예: 240)을 직접 골라 다시 눌러 주세요.","편집·압축하지 않은 촬영 원본이면 더 잘 돼요."];
+      if(!mf){if(!cur.fps)throw ocErr(1,"영상의 FPS를 자동으로 알아내지 못했어요.",HELP)}
+      else{
+        const sf=Math.round(snapFps(mf.fps)||mf.fps),estimated=cur.source==="upload"&&(!cur.fps||/추정/.test(cur.fpsSrc||""));
+        if(!estimated&&cur.fps&&Math.abs(mf.fps-cur.fps)/cur.fps>0.05)throw ocErr(1,"기록된 FPS("+cur.fps+")와 재생으로 잰 FPS("+mf.fps.toFixed(1)+")가 달라요.",HELP);
+        if(mf.n>=8&&mf.drops/mf.n>0.10)throw ocErr(1,"프레임이 빠진 것 같아요 ("+mf.drops+"/"+mf.n+"곳). 이 상태로는 시간을 믿기 어려워요.",HELP);
+        if(!cur.fps){cur.fps=sf;cur.fpsSrc="재생 시간표로 확인";try{await tx(["videos"],"readwrite",t=>{t.objectStore("videos").put(cur)})}catch(e){}}
+      }
+    }else{
+      ocSet(S,1,"선택한 FPS("+useFps+")로 진행해요",40);
+      if(cur.fps!==useFps){cur.fps=useFps;cur.fpsSrc="직접 선택";try{await tx(["videos"],"readwrite",t=>{t.objectStore("videos").put(cur)})}catch(e){}}
+    }
     if(!alive())throw 0;
 
     /* 2/4 코트 자동 보정 (이미 저장된 보정이 있으면 그대로 사용 → 수동 보정 후 다시 눌러도 이어져요) */
@@ -1535,7 +1539,7 @@ async function startOneClick(){
 
     /* 3/4 테니스공 추적 (기존 공 추적 함수 그대로) */
     ocSet(S,3,"테니스공을 찾는 중…",0);
-    const tr=await runTrack({oc:true,token:tok,mf,start:0,strict:true,
+    const tr=await runTrack({oc:true,token:tok,mf,start:0,strict:!useFps&&!!mf,
       onProgress:(s,p)=>ocSet(S,3,s?s.replace(/^\d\/3\s*/,""):null,p!=null?Math.min(100,p/95*100):null)});
     if(!alive())throw 0;
     if(!tr||!tr.ok)throw ocErr(3,(tr&&tr.why)||"공을 따라가지 못했어요.");
