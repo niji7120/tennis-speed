@@ -1300,12 +1300,37 @@ async function runTrack(opts){
     const cw=Math.min(640,vw),ch=Math.round(vh*cw/vw),S=Math.min(S0,Math.max(0,dur-0.5));
     let F=Math.floor((dur-S)*fps),capped=0;if(F>3600){F=3600;capped=1}
     const cv=document.createElement("canvas");cv.width=cw;cv.height=ch;const g=cv.getContext("2d",{willReadFrequently:true}),n=cw*ch,lab=new Uint8Array(n),C=[];let pY=null,Y=new Uint8Array(n);
+    let fast=0;
+    if(hv.requestVideoFrameCallback){try{
+      for(let i=0;i<F;i++)C.push([]);
+      await seekTo(hv,S);
+      let last=-1,cnt=0,pm=null,dt=0;const ds=[];
+      await new Promise(ok=>{
+        let done=0,wd=null;const fin=()=>{if(done)return;done=1;clearTimeout(wd);try{hv.pause()}catch(e){}ok()};
+        const kick=()=>{clearTimeout(wd);wd=setTimeout(fin,6000)};
+        const cb=(now,m)=>{if(done)return;if(my.cancel)return fin();
+          let i=0;if(pm!=null){const d=m.mediaTime-pm;if(d<=0){kick();hv.requestVideoFrameCallback(cb);return}
+            if(!dt){ds.push(d);if(ds.length>=5){ds.sort((x,y)=>x-y);dt=ds[2]}}
+            i=last+(dt?Math.max(1,Math.round(d/dt)):1)}
+          pm=m.mediaTime;
+          if(i>=F)return fin();
+          g.drawImage(hv,0,0,cw,ch);C[i]=findBalls(g.getImageData(0,0,cw,ch).data,pY,cw,ch,Y,lab);const tmp=pY;pY=Y;Y=tmp||new Uint8Array(n);last=i;cnt++;
+          if(cnt%10===0){txt("2/3 공 찾는 중… "+(i+1)+" / "+F+" 프레임");bar(Math.round(i/F*90))}
+          kick();hv.requestVideoFrameCallback(cb)};
+        hv.onended=fin;hv.playbackRate=Math.min(1,Math.max(0.1,60/fps));
+        hv.requestVideoFrameCallback(cb);kick();hv.play().catch(fin)});
+      fast=cnt>=5;
+    }catch(e){fast=0}
+      if(my.cancel)throw 0;
+      if(!fast){C.length=0;pY=null;Y=new Uint8Array(n)}}
+    if(!fast){
     for(let i=0;i<F;i++){
       if(my.cancel)throw 0;
       await seekTo(hv,S+(i+0.25)/fps);g.drawImage(hv,0,0,cw,ch);
       C.push(findBalls(g.getImageData(0,0,cw,ch).data,pY,cw,ch,Y,lab));
       const tmp=pY;pY=Y;Y=tmp||new Uint8Array(n);
       if(i%5===0){txt("2/3 공 찾는 중… "+(i+1)+" / "+F+" 프레임");bar(Math.round(i/F*90))}}
+    }
     txt("3/3 공의 길 이어 붙이는 중…");bar(95);await new Promise(r=>setTimeout(r,30));
     const R=buildTrack(C,F,vw/cw);
     /* 프레임 번호를 영상 전체 기준으로 맞춤 */
