@@ -1195,7 +1195,7 @@ function findBalls(d,pY,W,H,Y,lab){
   for(let i=0,j=0;i<n;i++,j+=4){
     const r=d[j],g=d[j+1],b=d[j+2],y=(r*77+g*150+b*29)>>8;Y[i]=y;let m=0;
     if(pY){const mx=r>g?(r>b?r:b):(g>b?g:b),mn=r<g?(r<b?r:b):(g<b?g:b);
-      if(mx>95&&(mx-mn)>0.3*mx&&g>=r*0.92&&r>b*1.3&&g>b*1.6){const df=y>pY[i]?y-pY[i]:pY[i]-y;m=df>16?2:(df>7?1:0)}}
+      if(mx>70&&(mx-mn)>0.2*mx&&g>=r*0.8&&r>b*1.1&&g>b*1.3){const df=y>pY[i]?y-pY[i]:pY[i]-y;m=df>12?2:(df>5?1:0)}}
     lab[i]=m}
   for(let s=0;s<n;s++){const t0=lab[s];if(t0!==1&&t0!==2)continue;
     let sp=0,a=0,sc=0,sx=0,sy=0,x0=W,x1=0,y0=H,y1=0;st[sp++]=s;lab[s]=t0+2;
@@ -1204,7 +1204,7 @@ function findBalls(d,pY,W,H,Y,lab){
       for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const X=x+dx,Y2=y+dy;if(X<0||Y2<0||X>=W||Y2>=H)continue;const q=Y2*W+X;
         if((lab[q]===1||lab[q]===2)&&sp<4090){lab[q]+=2;st[sp++]=q}}}
     const w=x1-x0+1,h=y1-y0+1,fill=a/(w*h),asp=Math.max(w,h)/Math.min(w,h);
-    if(a<2||a>Amax||asp>3.2||fill<0.35)continue;
+    if(a<2||a>Amax||asp>4||fill<0.25)continue;
     const strict=sc>=Math.max(1,a*0.2);
     out.push({x:sx/a,y:sy/a,a,st:strict,sc:(strict?1:0.4)*Math.min(1,a/8)*fill})}
   return out.sort((p,q)=>q.sc-p.sc).slice(0,10)}
@@ -1223,7 +1223,7 @@ function link(C,F){
       const nx=(q.x-L.x)/hg,ny=(q.y-L.y)/hg;vx=P.length>1?0.6*nx+0.4*vx:nx;vy=P.length>1?0.6*ny+0.4*vy:ny;
       P.push({f:hit[0],x:q.x,y:q.y,a:q.a})}
     const e=P[P.length-1];
-    if(P.length>=4&&Math.hypot(e.x-P[0].x,e.y-P[0].y)>=40)T.push({P,score:P.length-0.5*((e.f-P[0].f+1)-P.length)})});
+    if(P.length>=4&&Math.hypot(e.x-P[0].x,e.y-P[0].y)>=25)T.push({P,score:P.length-0.5*((e.f-P[0].f+1)-P.length)})});
   return T.sort((a,b)=>b.score-a.score)}
 /* 공을 치는 순간 추정: 공 속도(픽셀/프레임)가 갑자기 3배 이상 빨라지는 곳 */
 function impactOf(P){
@@ -1233,7 +1233,7 @@ function impactOf(P){
   return br>=2.5?P[bk].f:null}
 function buildTrack(C,F,sx){
   const T=link(C,F);
-  if(!T.length)return{ok:false,why:"공으로 보이는 움직이는 노란·연두색 물체를 찾지 못했어요. (공이 너무 작거나, 어둡거나, 흐릿한 영상일 수 있어요)"};
+  if(!T.length)return{ok:false,why:"공으로 보이는 움직이는 노란·연두색 물체를 찾지 못했어요. (공이 너무 작거나, 어둡거나, 흐릿한 영상일 수 있어요) [후보가 보인 프레임 "+C.filter(c=>c.length).length+"/"+F+"]"};
   const b=T[0],o=T[1];let P=b.P.slice();
   for(let i=1;i<P.length-1;i++){const a=P[i-1],c=P[i+1],p=P[i],r=(p.f-a.f)/(c.f-a.f),ex=a.x+(c.x-a.x)*r,ey=a.y+(c.y-a.y)*r,st=Math.hypot(c.x-a.x,c.y-a.y)/(c.f-a.f);
     if(Math.hypot(p.x-ex,p.y-ey)>Math.max(8,1.2*st)){P.splice(i,1);i--}}
@@ -1298,7 +1298,7 @@ async function runTrack(opts){
     await new Promise((ok,no)=>{hv.onloadedmetadata=ok;hv.onerror=()=>no(new Error("영상을 열지 못했어요."))});
     const vw=hv.videoWidth,vh=hv.videoHeight,dur=hv.duration;if(!vw||!dur||!isFinite(dur))throw new Error("영상 크기나 길이를 읽지 못했어요.");
     const cw=Math.min(640,vw),ch=Math.round(vh*cw/vw),S=Math.min(S0,Math.max(0,dur-0.5));
-    let F=Math.floor((dur-S)*fps),capped=0;if(F>3600){F=3600;capped=1}
+    let F=Math.floor((dur-S)*fps),capped=0;if(F>7200){F=7200;capped=1}
     const cv=document.createElement("canvas");cv.width=cw;cv.height=ch;const g=cv.getContext("2d",{willReadFrequently:true}),n=cw*ch,lab=new Uint8Array(n),C=[];let pY=null,Y=new Uint8Array(n);
     let fast=0;
     if(hv.requestVideoFrameCallback){try{
