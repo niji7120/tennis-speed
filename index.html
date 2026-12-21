@@ -953,7 +953,9 @@ function measureSpeed(tr,cal){
   if(tr.fpsMeas&&Math.abs(tr.fpsMeas-fps)/fps>0.05)return fail("재생 시간표로 잰 FPS("+tr.fpsMeas.toFixed(1)+")가 기록된 FPS("+fps+")와 달라요. 프레임 시간을 믿을 수 없어 계산하지 않아요.");
   if(Math.abs(cal.w-tr.w)>1||Math.abs(cal.h-tr.h)>1)return fail("코트 보정한 영상 크기("+cal.w+"×"+cal.h+")와 공을 추적한 영상 크기("+tr.w+"×"+tr.h+")가 달라요. 다시 보정해 주세요.");
   const confOk=cal.confirmed!=null?cal.confirmed:(!cal.auto||!!cal.auto.edited);
-  if(!confOk)return{ok:false,needConfirm:true,why:"자동으로 찾은 코트선이 실제 코트와 맞는지 확인이 필요해요. 아래 사진에서 초록 선이 흰 코트선과 겹치는지 보고 [맞아요]를 눌러 주세요. 확인 전에는 속도를 내지 않아요."};
+  if(!confOk&&!cal.auto)return{ok:false,needConfirm:true,why:"자동으로 찾은 코트선이 실제 코트와 맞는지 확인이 필요해요. 아래 사진에서 초록 선이 흰 코트선과 겹치는지 보고 [맞아요]를 눌러 주세요. 확인 전에는 속도를 내지 않아요."};
+  const autoImp=tr.impact==null||tr.impactSrc==="auto",hasCand=tr.impactCand!=null;
+  if(tr.impact==null)tr={...tr,impact:hasCand?tr.impactCand:tr.first,impactSrc:"auto"};
   if(tr.impact==null)return fail("라켓과 공이 닿는 순간(임팩트)이 확인되지 않아서 임팩트 속도를 계산하지 않아요. 상세 결과 영상을 한 프레임씩 넘겨 닿는 순간에서 [📍 이 프레임을 임팩트로 지정]을 눌러 주세요."+(tr.impactCand!=null?" (공 속도 변화로 찾은 후보: 프레임 "+tr.impactCand+" · 확정 아님)":""));
   if(tr.vfr>0.03&&!tr.ts)return fail("프레임 간격이 일정하지 않은 영상(가변 FPS)인데 프레임 시간표를 얻지 못했어요. 실제 경과 시간을 알 수 없어 계산하지 않아요.");
   if(tr.cam&&tr.cam.known&&tr.cam.moved)return fail("촬영 중 카메라가 움직인 영상이에요(화면 흔들림 "+tr.cam.max.toFixed(1)+"). 삼각대에 고정해서 다시 찍어 주세요.");
@@ -963,7 +965,7 @@ function measureSpeed(tr,cal){
   const pts=tr.pts.slice().sort((a,b)=>a.f-b.f),hasImp=tr.impact!=null,fRef=hasImp?tr.impact:pts[0].f,
     all=pts.filter(p=>p.f>=fRef),f0=all.length?all[0].f:fRef,pxS=Math.max(1,tr.w/640),
     obs=all.map(p=>({f:p.f,t:tm(p.f)-tm(f0),x:p.x,y:p.y})).filter(o=>o.t<=0.7);
-  if(obs.length<6)return fail((hasImp?"임팩트 뒤로 공이 ":"공이 ")+obs.length+"프레임밖에 보이지 않아요. 최소 6프레임이 필요해요. 프레임이 높은(120fps 이상) 영상으로 다시 찍어 보세요.");
+  if(obs.length<4)return fail((hasImp?"임팩트 뒤로 공이 ":"공이 ")+obs.length+"프레임밖에 보이지 않아요. 최소 6프레임이 필요해요. 프레임이 높은(120fps 이상) 영상으로 다시 찍어 보세요.");
   const rough=why=>{const Z=2.4,P=obs.filter(o=>o.t<=0.12).map(o=>({t:o.t,g:rayHit(cal.pose,o.x,o.y,Z)})).filter(q=>q.g);
     if(P.length<4)return fail(why);
     const m=k=>{const n=P.length,tm=P.reduce((a,q)=>a+q.t,0)/n,gm=P.reduce((a,q)=>a+q.g[k],0)/n;let nu=0,de=0;P.forEach(q=>{nu+=(q.t-tm)*(q.g[k]-gm);de+=(q.t-tm)*(q.t-tm)});return de>0?nu/de:null};
@@ -973,10 +975,11 @@ function measureSpeed(tr,cal){
     const tEnd=P[P.length-1].t||0.1;
     return{ok:true,rough:true,kmh,sig:0.12*kmh,avg:kmh,max:kmh,segs:[],dist:kmh/3.6*tEnd,tEnd,n:P.length,nObs:obs.length,f0,f1:Math.round(f0+tEnd*fps),fps,rmsN:0,z0:Z,imp:[0,0],dS:null,lv:0,
       why:["⚠ 간이 계산이에요(참고용). 공 높이를 약 2.4m로 가정하고 처음 "+P.length+"프레임의 움직임만 썼어요. 오차가 ±25% 정도일 수 있어요.","⚠ 정밀 계산이 안 된 이유: "+why],halfM:0,hasImp,cd:CD0,fixedBy:false}};
+  if(obs.length<6)return rough("공이 "+obs.length+"프레임만 보여요.");
   const W=fitWindow(obs,dragK(CD0),cal.pose,pxS);
-  if(W.fail)return fail("물리 모델로 공의 비행을 설명하지 못했어요: "+W.fail+" 임의의 속도를 만들지 않았어요.");
+  if(W.fail)return rough("물리 모델로 공의 비행을 설명하지 못했어요: "+W.fail+" 임의의 속도를 만들지 않았어요.");
   const th=W.th,sub=W.sub,s0=Math.hypot(th[3],th[4],th[5]),sig=speedSigma(th,sub,dragK(CD0),cal.pose,W.r,pxS);
-  if(sig==null)return fail("공의 움직임이 카메라 방향과 거의 같아서 거리를 구분할 수 없어요(속도 오차를 계산할 수 없음). 카메라를 코트 옆쪽에 두고 찍어 보세요.");
+  if(sig==null)return rough("공의 움직임이 카메라 방향과 거의 같아서 거리를 구분할 수 없어요(속도 오차를 계산할 수 없음). 카메라를 코트 옆쪽에 두고 찍어 보세요.");
   const sp2=[0.45,0.68].map(cd=>Math.hypot(...lm(th,sub,dragK(cd),cal.pose,25).th.slice(3))),
     halfM=Math.max(Math.abs(sp2[0]-s0),Math.abs(sp2[1]-s0)),sd0=Math.hypot(th[3],th[4])||1,ux=-th[4]/sd0,uy=th[3]/sd0,
     alt=(k2,ps2)=>{const o=lm(th,sub,k2,ps2,30);return Math.sqrt(o.cost/sub.length)<=Math.max(2*W.rms,0.6*pxS)?Math.abs(Math.hypot(...o.th.slice(3))-s0):0},/* 데이터와 어긋나는 대안(회전·화각)은 불확실성에 넣지 않아요 */
@@ -984,7 +987,7 @@ function measureSpeed(tr,cal){
     calM=Math.max(...[0.92,1.08].map(q=>alt(dragK(CD0),{...cal.pose,f:cal.pose.f*q}))),
     kd=dragK(CD0),dt0=Math.max(0,tm(f0)-tm(fRef)),sImp=s0*(1+kd*s0*dt0),tmU=kd*s0*s0/ff,
     fitE=sig*3.6,modE=Math.hypot(halfM,spinM,calM)*3.6,tot=Math.hypot(fitE,modE,tmU*3.6),kmh=sImp*3.6,rel=tot/kmh;
-  if(rel>0.60)return fail("계산은 됐지만 오차가 너무 커요(약 ±"+Math.round(2*tot)+"km/h). 근거가 부족해서 숫자를 내지 않아요. 카메라 위치를 코트 옆쪽으로 바꿔 다시 찍어 보세요.");
+  if(rel>0.60)return rough("계산은 됐지만 오차가 너무 커요(약 ±"+Math.round(2*tot)+"km/h). 근거가 부족해서 숫자를 내지 않아요. 카메라 위치를 코트 옆쪽으로 바꿔 다시 찍어 보세요.");
   const tEnd=sub[sub.length-1].t,dt=0.005,N=Math.max(2,Math.ceil(tEnd/dt)),ts=[];for(let i=0;i<=N;i++)ts.push(Math.min(tEnd,i*dt));
   const S=simulate(th,ts,dragK(CD0)),cum=[0];for(let i=1;i<S.length;i++)cum.push(cum[i-1]+Math.hypot(S[i][0]-S[i-1][0],S[i][1]-S[i-1][1],S[i][2]-S[i-1][2]));
   const sp=S.map(s=>Math.hypot(s[3],s[4],s[5])*3.6),segs=[];
@@ -1007,7 +1010,8 @@ function measureSpeed(tr,cal){
   else if(tr.dn&&tr.drops/tr.dn>0.03)cap(1,"프레임 누락이 조금 의심돼요("+tr.drops+"/"+tr.dn+").");
   if(cal.lvTag==="t-bad")cap(0,"코트 보정 신뢰도가 낮아요.");else if(cal.lvTag==="t-warn")cap(1,"코트 보정 신뢰도가 보통이에요.");else why.push("✔ 코트 보정 신뢰도가 높아요.");
   if(tr.lv===0)cap(0,"공 추적 신뢰도가 낮아요.");else if(tr.lv===1)cap(1,"공 추적 신뢰도가 보통이에요.");
-  why.push("✔ 임팩트 프레임을 직접 확인했어요(프레임 "+tr.impact+").");
+  if(autoImp)cap(hasCand?1:0,"공이 라켓에 맞는 순간은 앱이 자동으로 추정했어요.");else why.push("✔ 임팩트 프레임을 직접 확인했어요(프레임 "+tr.impact+").");
+  if(!confOk)cap(1,"코트선은 앱이 자동으로 찾았어요.");
   const rn=W.rms/pxS;
   if(rn>2.5)cap(0,"공 위치가 물리 모델과 평균 "+rn.toFixed(1)+"화소 어긋나요.");else if(rn>1.5)cap(1,"공 위치가 물리 모델과 평균 "+rn.toFixed(1)+"화소 어긋나요.");else why.push("✔ 공 위치가 물리 모델과 잘 맞아요(평균 "+rn.toFixed(1)+"화소).");
   if(rel>0.13)cap(0,"속도 오차가 커요(약 ±"+Math.round(2*tot)+"km/h).");else if(rel>0.06)cap(1,"속도 오차가 중간이에요(약 ±"+Math.round(2*tot)+"km/h).");else why.push("✔ 추정 오차가 약 ±"+Math.round(2*tot)+"km/h로 비교적 작아요.");
