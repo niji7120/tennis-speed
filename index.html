@@ -124,9 +124,11 @@ input[type=range]{width:100%;accent-color:var(--acc);height:28px}
 #cal select{background:var(--navy2);color:#fff;border:1px solid var(--line);border-radius:8px;padding:8px;font:inherit;font-size:14px}
 #cal .stage{flex:1;min-height:0;position:relative;background:#000;touch-action:none;overflow:hidden}
 #calCv{position:absolute;left:0;top:0;touch-action:none}
-#calLp{position:absolute;top:8px;width:120px;height:120px;border:2px solid #ff0;border-radius:10px;display:none;pointer-events:none;background:#000}
+#calLp{position:absolute;top:8px;width:140px;height:140px;z-index:3;border:2px solid #ff0;border-radius:10px;display:none;pointer-events:none;background:#000}
 #cal .bot{padding:8px 10px calc(10px + var(--sb));background:var(--navy);max-height:46vh;overflow:auto}
 #cal .bot .row{margin-bottom:8px}
+#calFine .pb{padding:9px 10px;font-size:13px;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+#calFine .nd{font-size:18px;padding:0;min-width:0}
 
 /* 원클릭 측정 */
 .ocs{display:flex;gap:8px;align-items:center;padding:5px 0;font-size:15px;color:var(--sub)}
@@ -285,9 +287,22 @@ body{overscroll-behavior-y:none}
   <div class="top"><b>코트 보정</b>
     <select id="calType"><option value="d">복식 바깥선 기준</option><option value="s">단식 바깥선 기준</option></select>
     <button class="btn sm" id="calAuto">🔍 자동 인식</button><button class="btn sm" id="calSwap">서버쪽 바꾸기</button><button class="btn sm" id="calZ">화면 맞춤</button><button class="btn sm" id="calClr">초기화</button></div>
-  <div class="stage"><canvas id="calCv"></canvas><canvas id="calLp" width="120" height="120"></canvas></div>
+  <div class="stage"><canvas id="calCv"></canvas><canvas id="calLp" width="140" height="140"></canvas></div>
   <div class="bot"><input type="range" id="calT" min="0" max="1000" value="0"><div class="muted" style="margin-bottom:6px">위 막대로 코트가 잘 보이는 장면을 고르세요. 두 손가락으로 확대·이동해요.</div>
     <div id="calChips" class="row"></div><div class="muted" id="calMsg" style="margin-bottom:8px"></div>
+    <div id="calFine" style="margin-bottom:8px;padding:8px;border:1px solid var(--line);border-radius:12px">
+      <div style="font-weight:700;margin-bottom:6px">🎯 정밀 조정 <span class="muted" id="calFineT" style="font-weight:400"></span></div>
+      <div style="display:flex;gap:10px;align-items:center">
+        <div style="display:grid;grid-template-columns:repeat(3,46px);grid-template-rows:repeat(3,42px);gap:4px;flex:none">
+          <span></span><button class="pb nd" data-d="0,-1">▲</button><span></span>
+          <button class="pb nd" data-d="-1,0">◀</button><span style="display:flex;align-items:center;justify-content:center;font-size:12px" class="muted">점</span><button class="pb nd" data-d="1,0">▶</button>
+          <span></span><button class="pb nd" data-d="0,1">▼</button><span></span></div>
+        <div style="flex:1;display:flex;flex-wrap:wrap;gap:6px">
+          <button class="pb st" data-i="0">큼</button><button class="pb st" data-i="1">보통</button><button class="pb st" data-i="2">미세</button>
+          <button class="pb" id="calZi">🔍＋</button><button class="pb" id="calZo">🔍－</button>
+          <button class="pb" id="calFocus">🎯 점으로 확대</button></div></div>
+      <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px">
+        <button class="pb" id="calUndo">↩ 되돌리기</button><button class="pb" id="calDel">🗑 이 점 다시 찍기</button><button class="pb" id="calLock"></button></div></div>
     <div class="row"><button class="btn" id="calCancel" style="flex:1;padding:12px">닫기</button><button class="btn pri" id="calSave" style="flex:2;padding:12px">저장</button></div></div>
 </div>
 <div id="tagM"><div class="box">
@@ -1158,13 +1173,13 @@ function openCal(auto){
   if(!cur){toast("먼저 영상을 선택해 주세요.");return}
   if(ocRun){toast("속도 측정 중에는 보정할 수 없어요. 끝난 뒤 다시 눌러 주세요.");return}
   const pv=$("pv"),t=pv?pv.currentTime:0,v=document.createElement("video");v.muted=true;v.playsInline=true;
-  E={v,pts:calib?JSON.parse(JSON.stringify(calib.pts)):{},act:"c0",type:calib?calib.type:"d",view:{s:1,x:0,y:0},auto:calib&&calib.auto?calib.auto:null,w:0,h:0,fit:false};
+  E={v,pts:calib?JSON.parse(JSON.stringify(calib.pts)):{},act:"c0",type:calib?calib.type:"d",view:{s:1,x:0,y:0},auto:calib&&calib.auto?calib.auto:null,w:0,h:0,fit:false,lock:true,step:1,hist:[],lastN:0};
   $("cal").classList.add("on");$("calType").value=E.type;$("calMsg").textContent="영상을 불러오는 중…";
   v.onloadedmetadata=()=>{E.w=v.videoWidth;E.h=v.videoHeight;v.currentTime=Math.min(t,(v.duration||t)-0.01)};
   v.onseeked=()=>{const c=document.createElement("canvas");c.width=E.w;c.height=E.h;c.getContext("2d").drawImage(v,0,0);E.img=c;if(!E.fit){E.fit=true;fitView()}
     $("calT").value=v.duration?Math.round(v.currentTime/v.duration*1000):0;calDraw();if(auto&&!E.autoRan){E.autoRan=true;calAuto()}};
   v.src=curUrl}
-function fitView(){const st=$("calCv").parentElement,s=Math.min(st.clientWidth/E.w,st.clientHeight/E.h);E.view={s,x:(st.clientWidth-E.w*s)/2,y:(st.clientHeight-E.h*s)/2}}
+function fitView(){const st=$("calCv").parentElement,s=Math.min(st.clientWidth/E.w,st.clientHeight/E.h);E.fitS=s;E.view={s,x:(st.clientWidth-E.w*s)/2,y:(st.clientHeight-E.h*s)/2}}
 function calAuto(){
   if(!E||!E.img)return;$("calMsg").textContent="코트선을 찾는 중…";
   setTimeout(()=>{const sc=Math.min(1,960/E.w),w=Math.round(E.w*sc),h=Math.round(E.h*sc),c=document.createElement("canvas");c.width=w;c.height=h;const g=c.getContext("2d",{willReadFrequently:true});g.drawImage(E.img,0,0,w,h);
@@ -1179,32 +1194,70 @@ function calDraw(){
   const r=E.r=calcH(E.pts,E.type);
   if(r){const Hc=inv3(r.H);g.strokeStyle="#3ddc97";g.lineWidth=2;drawCourtLines(g,Hc,E.type,(u,v)=>[u*s+x,v*s+y]);
     const q0=cxy(E.act,E.type);if(E.act!=="sv"&&q0&&!E.pts[E.act]){const q=proj(Hc,q0[0],q0[1]);g.setLineDash([4,4]);g.strokeStyle="#ffb454";g.beginPath();g.arc(q[0]*s+x,q[1]*s+y,16,0,7);g.stroke();g.setLineDash([])}}
-  PTS.forEach(p=>{const q=E.pts[p[0]];if(!q)return;const sx=q[0]*s+x,sy=q[1]*s+y;g.strokeStyle=g.fillStyle=p[0]===E.act?"#ffb454":"#4da3ff";g.lineWidth=2;g.beginPath();g.arc(sx,sy,9,0,7);g.moveTo(sx-14,sy);g.lineTo(sx+14,sy);g.moveTo(sx,sy-14);g.lineTo(sx,sy+14);g.stroke();g.font="bold 12px sans-serif";g.fillText(p[0].toUpperCase(),sx+10,sy-10)});
+  PTS.forEach(p=>{const q=E.pts[p[0]];if(!q)return;const sx=q[0]*s+x,sy=q[1]*s+y;g.strokeStyle=g.fillStyle=p[0]===E.act?"#ffb454":"#4da3ff";g.lineWidth=1.5;g.beginPath();g.arc(sx,sy,8,0,7);g.moveTo(sx-18,sy);g.lineTo(sx-3,sy);g.moveTo(sx+3,sy);g.lineTo(sx+18,sy);g.moveTo(sx,sy-18);g.lineTo(sx,sy-3);g.moveTo(sx,sy+3);g.lineTo(sx,sy+18);g.stroke();g.font="bold 12px sans-serif";g.fillText(p[0].toUpperCase(),sx+10,sy-10)});
   $("calChips").innerHTML=PTS.map(p=>`<button class="pb${p[0]===E.act?" on":""}" data-i="${p[0]}" style="font-size:12px;padding:7px 8px">${E.pts[p[0]]?"✓ ":""}${p[1]}</button>`).join("");
-  $("calChips").querySelectorAll("button").forEach(b=>b.onclick=()=>{E.act=b.dataset.i;calDraw()});
+  $("calChips").querySelectorAll("button").forEach(b=>b.onclick=()=>{E.act=b.dataset.i;if(E.pts[E.act])centerOn(E.act,(E.fitS||1)*3);calDraw()});
   const n=COR.filter(i=>E.pts[i]).length,a=PTS.find(p=>p[0]===E.act);
-  $("calMsg").innerHTML=(n<4?`모서리 ${n}/4 · 선택된 점: <b>${a[1]}</b> — 화면을 톡 눌러 찍어요.`:`점 ${E.r?E.r.src.length:n}개 · 선택된 점: <b>${a[1]}</b>${E.pts[E.act]?" — 점을 끌어서 옮길 수 있어요.":" — 화면을 눌러 찍어요."}`)+`<br>왼쪽·오른쪽은 <b>서버가 상대 코트를 바라볼 때</b> 기준이에요. 서브를 치는 쪽이 서버쪽이에요.`}
-function loupe(p){const lp=$("calLp"),g=lp.getContext("2d");lp.style.display="block";lp.style.left=(p[0]<160?"auto":"8px");lp.style.right=(p[0]<160?"8px":"auto");
-  g.drawImage(E.img,p[0]-15,p[1]-15,30,30,0,0,120,120);g.strokeStyle="#ff0";g.beginPath();g.moveTo(60,48);g.lineTo(60,72);g.moveTo(48,60);g.lineTo(72,60);g.stroke()}
+  $("calMsg").innerHTML=(n<4?`모서리 ${n}/4 · 선택된 점: <b>${a[1]}</b> — 화면을 톡 눌러 찍어요.`:`점 ${E.r?E.r.src.length:n}개 · 선택된 점: <b>${a[1]}</b>${E.pts[E.act]?" — 점을 끌어서 옮길 수 있어요.":" — 화면을 눌러 찍어요."}`)+`<br>왼쪽·오른쪽은 <b>서버가 상대 코트를 바라볼 때</b> 기준이에요. 서브를 치는 쪽이 서버쪽이에요.<br>🔍로 확대한 뒤 ▲▼◀▶로 한 칸씩 옮기면 정밀해요. 노란 확대창에서 초록선이 흰 코트선 위에 겹치는지 보세요.`;updLoupe();fineUI()}
+function updLoupe(){
+  const lp=$("calLp");if(!E||!E.img){lp.style.display="none";return}
+  const q=E.pts[E.act];if(!q){lp.style.display="none";return}
+  const cv=$("calCv"),st=cv.parentElement,dp=window.devicePixelRatio||1,v=E.view,sx=q[0]*v.s+v.x,sy=q[1]*v.s+v.y,W=st.clientWidth;
+  if(sx<-20||sy<-20||sx>W+20||sy>st.clientHeight+20){lp.style.display="none";return}
+  const r=24*dp,g=lp.getContext("2d");lp.style.display="block";lp.style.left=(sx<W/2?"auto":"8px");lp.style.right=(sx<W/2?"8px":"auto");
+  g.clearRect(0,0,140,140);try{g.drawImage(cv,sx*dp-r,sy*dp-r,2*r,2*r,0,0,140,140)}catch(e){}
+  g.fillStyle="#ff0";g.beginPath();g.arc(70,70,2,0,7);g.fill()}
+function pushH(){if(!E)return;E.hist.push(JSON.stringify(E.pts));if(E.hist.length>60)E.hist.shift()}
+function centerOn(id,minS){const q=E&&E.pts[id];if(!q)return;const st=$("calCv").parentElement;E.view.s=Math.min(40,Math.max(E.view.s,minS||0));E.view.x=st.clientWidth/2-q[0]*E.view.s;E.view.y=st.clientHeight/2-q[1]*E.view.s}
+function zoomBy(f){if(!E||!E.img)return;const v=E.view,st=$("calCv").parentElement,q=E.pts[E.act];let cx=st.clientWidth/2,cy=st.clientHeight/2;
+  if(q){cx=q[0]*v.s+v.x;cy=q[1]*v.s+v.y;if(cx<0||cy<0||cx>st.clientWidth||cy>st.clientHeight){centerOn(E.act);cx=st.clientWidth/2;cy=st.clientHeight/2}}
+  const s2=Math.min(40,Math.max(0.2,v.s*f)),k=s2/v.s;v.x=cx-(cx-v.x)*k;v.y=cy-(cy-v.y)*k;v.s=s2;calDraw()}
+const NSTEP=[4,1.5,0.5],NSTEPT=["큼(화면 4칸)","보통(1.5칸)","미세(0.5칸)"];
+function nudge(dx,dy){
+  if(!E||!E.img)return;const q=E.pts[E.act];if(!q){toast("먼저 이 점을 화면에 찍어 주세요.");return}
+  const t=Date.now();if(t-E.lastN>700)pushH();E.lastN=t;
+  const k=NSTEP[E.step]/E.view.s;q[0]=Math.min(E.w,Math.max(0,q[0]+dx*k));q[1]=Math.min(E.h,Math.max(0,q[1]+dy*k));
+  if(E.auto)E.auto.edited=true;calDraw()}
+function fineUI(){
+  if(!E)return;document.querySelectorAll("#calFine .st").forEach(b=>b.classList.toggle("on",+b.dataset.i===E.step));
+  $("calLock").textContent=E.lock?"🔒 고른 점만 움직이기: 켬":"🔓 고른 점만 움직이기: 끔";
+  const a=PTS.find(p=>p[0]===E.act);$("calFineT").textContent="· "+(a?a[1]:"")+" · 한 칸="+NSTEPT[E.step]}
 (function(){
-  const cv=$("calCv"),P=new Map();let drag=null,moved=0,pd=0;
+  const cv=$("calCv"),P=new Map();let drag=null,moved=0,pd=0,pushed=0;
   const toImg=p=>[(p[0]-E.view.x)/E.view.s,(p[1]-E.view.y)/E.view.s];
+  const scr=q=>[q[0]*E.view.s+E.view.x,q[1]*E.view.s+E.view.y];
   function zoomAt(f,cx,cy){const v=E.view,s2=Math.min(40,Math.max(0.2,v.s*f)),k=s2/v.s;v.x=cx-(cx-v.x)*k;v.y=cy-(cy-v.y)*k;v.s=s2}
-  cv.onpointerdown=e=>{if(!E||!E.img)return;cv.setPointerCapture(e.pointerId);const b=cv.getBoundingClientRect(),p=[e.clientX-b.left,e.clientY-b.top];P.set(e.pointerId,p);moved=0;drag=null;
-    if(P.size===1){let bd=30;PTS.forEach(q=>{const u=E.pts[q[0]];if(!u)return;const d=Math.hypot(u[0]*E.view.s+E.view.x-p[0],u[1]*E.view.s+E.view.y-p[1]);if(d<bd){bd=d;drag=q[0]}});if(drag){E.act=drag;calDraw()}}
+  cv.onpointerdown=e=>{if(!E||!E.img)return;cv.setPointerCapture(e.pointerId);const b=cv.getBoundingClientRect(),p=[e.clientX-b.left,e.clientY-b.top];P.set(e.pointerId,p);moved=0;drag=null;pushed=0;
+    if(P.size===1){
+      const a=E.pts[E.act];
+      if(a){const u=scr(a);if(Math.hypot(u[0]-p[0],u[1]-p[1])<46)drag=E.act}
+      if(!drag&&!E.lock){let bd=16;PTS.forEach(q=>{const u=E.pts[q[0]];if(!u)return;const w=scr(u),d=Math.hypot(w[0]-p[0],w[1]-p[1]);if(d<bd){bd=d;drag=q[0]}});if(drag){E.act=drag;calDraw()}}}
     else if(P.size===2){drag=null;const[a,c]=[...P.values()];pd=Math.hypot(a[0]-c[0],a[1]-c[1])}};
   cv.onpointermove=e=>{const o=P.get(e.pointerId);if(!o||!E)return;const b=cv.getBoundingClientRect(),p=[e.clientX-b.left,e.clientY-b.top],dx=p[0]-o[0],dy=p[1]-o[1];o[0]=p[0];o[1]=p[1];
-    if(P.size===1){moved+=Math.abs(dx)+Math.abs(dy);if(drag){E.pts[drag]=toImg(p);if(E.auto)E.auto.edited=true;loupe(E.pts[drag]);calDraw()}else if(moved>8){E.view.x+=dx;E.view.y+=dy;calDraw()}}
+    if(P.size===1){moved+=Math.abs(dx)+Math.abs(dy);
+      if(drag){if(moved>4){if(!pushed){pushH();pushed=1}const q=E.pts[drag];if(q){q[0]=Math.min(E.w,Math.max(0,q[0]+dx/E.view.s*0.5));q[1]=Math.min(E.h,Math.max(0,q[1]+dy/E.view.s*0.5));if(E.auto)E.auto.edited=true;calDraw()}}}
+      else if(moved>8){E.view.x+=dx;E.view.y+=dy;calDraw()}}
     else if(P.size===2){moved+=99;const[a,c]=[...P.values()],d=Math.hypot(a[0]-c[0],a[1]-c[1]);if(pd)zoomAt(d/pd,(a[0]+c[0])/2,(a[1]+c[1])/2);pd=d;calDraw()}};
-  cv.onpointerup=e=>{const o=P.get(e.pointerId);if(!o)return;const n=P.size;P.delete(e.pointerId);pd=0;$("calLp").style.display="none";
-    if(n===1&&moved<8&&!drag){const id=E.act;E.pts[id]=toImg(o);if(E.auto)E.auto.edited=true;
+  cv.onpointerup=e=>{const o=P.get(e.pointerId);if(!o)return;const n=P.size;P.delete(e.pointerId);pd=0;
+    if(n===1&&moved<8&&!drag){const id=E.act;
+      if(E.pts[id]){toast("이 점은 이미 찍혀 있어요. 점 근처를 끌거나 ▲▼◀▶로 옮기세요. 다시 찍으려면 [🗑 이 점 다시 찍기]를 눌러요.",4500);return}
+      pushH();E.pts[id]=toImg(o);if(E.auto)E.auto.edited=true;
       const nx=PTS.map(q=>q[0]).find(k=>COR.includes(k)&&!E.pts[k]);if(nx&&COR.includes(id))E.act=nx;calDraw()}};
-  cv.onpointercancel=e=>{P.delete(e.pointerId);$("calLp").style.display="none"};
+  cv.onpointercancel=e=>{P.delete(e.pointerId)};
   cv.onwheel=e=>{e.preventDefault();const b=cv.getBoundingClientRect();zoomAt(e.deltaY<0?1.2:1/1.2,e.clientX-b.left,e.clientY-b.top);calDraw()};
+  document.querySelectorAll("#calFine .nd").forEach(b=>{let t1,t2;const[dx,dy]=b.dataset.d.split(",").map(Number),stop=()=>{clearTimeout(t1);clearInterval(t2)};
+    b.onpointerdown=e=>{e.preventDefault();nudge(dx,dy);t1=setTimeout(()=>{t2=setInterval(()=>nudge(dx,dy),70)},400)};
+    b.onpointerup=b.onpointerleave=b.onpointercancel=stop;b.oncontextmenu=e=>e.preventDefault()});
+  document.querySelectorAll("#calFine .st").forEach(b=>b.onclick=()=>{if(E){E.step=+b.dataset.i;fineUI()}});
+  $("calZi").onclick=()=>zoomBy(1.6);$("calZo").onclick=()=>zoomBy(1/1.6);
+  $("calFocus").onclick=()=>{if(!E)return;if(!E.pts[E.act]){toast("먼저 이 점을 화면에 찍어 주세요.");return}centerOn(E.act,Math.max(E.view.s,(E.fitS||1)*6));calDraw()};
+  $("calUndo").onclick=()=>{if(!E)return;if(!E.hist.length){toast("되돌릴 게 없어요.");return}E.pts=JSON.parse(E.hist.pop());calDraw();toast("한 단계 되돌렸어요.")};
+  $("calDel").onclick=()=>{if(!E)return;if(!E.pts[E.act]){toast("이 점은 아직 안 찍었어요. 화면을 톡 눌러 찍어 주세요.");return}pushH();delete E.pts[E.act];calDraw();toast("지웠어요. 화면을 톡 눌러 다시 찍어 주세요.")};
+  $("calLock").onclick=()=>{if(E){E.lock=!E.lock;fineUI()}};
   $("calType").onchange=()=>{if(E){E.type=$("calType").value;calDraw()}};
-  $("calClr").onclick=()=>{if(E){E.pts={};E.act="c0";E.auto=null;calDraw()}};
+  $("calClr").onclick=()=>{if(E){pushH();E.pts={};E.act="c0";E.auto=null;calDraw()}};
   $("calAuto").onclick=calAuto;
-  $("calSwap").onclick=()=>{if(!E)return;const n={};for(const k in E.pts)n[SWAP[k]]=E.pts[k];E.pts=n;calDraw()};
+  $("calSwap").onclick=()=>{if(!E)return;pushH();const n={};for(const k in E.pts)n[SWAP[k]]=E.pts[k];E.pts=n;calDraw()};
   $("calT").oninput=()=>{if(E&&E.v.duration)E.v.currentTime=$("calT").value/1000*E.v.duration};
   $("calZ").onclick=()=>{if(E){fitView();calDraw()}};
   $("calCancel").onclick=()=>{$("cal").classList.remove("on");E=null};
@@ -1545,7 +1598,7 @@ function renderOC(){
     <p style="margin:8px 0">${esc(S.why||"")}</p>${ocList(S.tips)}
     <p class="muted" style="margin-top:8px">임의의 속도는 표시하지 않았어요.</p>
     ${S.confirm?confirmHTML("oc"):""}
-    ${S.manual?`<div class="notice" style="margin:12px 0 0"><b>✋ 수동 보정 방법</b><br>① 아래 [수동 보정하기]를 눌러요.<br>② 코트 바깥선 모서리 4곳을 <b>① 서버쪽 왼쪽 → ② 서버쪽 오른쪽 → ③ 상대쪽 오른쪽 → ④ 상대쪽 왼쪽</b> 순서로 톡 눌러요. 확대해서 정확히 찍을수록 좋아요.<br>③ [저장]을 누른 뒤 [⚡ 서브 속도 측정]을 다시 눌러요. 저장한 보정을 그대로 쓰고 공 추적부터 시작해요.<br><span class="muted">왼쪽·오른쪽은 서버가 상대 코트를 바라볼 때 기준이에요.</span></div>`:""}
+    ${S.manual?`<div class="notice" style="margin:12px 0 0"><b>✋ 수동 보정 방법</b><br>① 아래 [수동 보정하기]를 눌러요.<br>② 코트 바깥선 모서리 4곳을 <b>① 서버쪽 왼쪽 → ② 서버쪽 오른쪽 → ③ 상대쪽 오른쪽 → ④ 상대쪽 왼쪽</b> 순서로 톡 눌러요. 확대(🔍＋)해서 찍고, 아래 ▲▼◀▶ 버튼으로 한 칸씩 맞추면 더 정확해요.<br>③ [저장]을 누른 뒤 [⚡ 서브 속도 측정]을 다시 눌러요. 저장한 보정을 그대로 쓰고 공 추적부터 시작해요.<br><span class="muted">왼쪽·오른쪽은 서버가 상대 코트를 바라볼 때 기준이에요.</span></div>`:""}
     <div class="ocgo">${S.manual?'<button class="btn pri sm" id="ocMan">✋ 수동 보정하기</button>':""}${S.failStage===4?'<button class="btn sm" id="ocDetail">🎞️ 상세 결과 보기</button>':""}<button class="btn sm" id="ocAgain">🔁 다시 측정</button></div></div>`;
   }else{
     h=`<div class="card" style="margin-top:12px"><span class="tag t-warn">측정 취소</span><p class="muted" style="margin-top:6px">측정을 취소했어요. 임의의 속도는 표시하지 않아요.</p><div class="ocgo"><button class="btn sm" id="ocAgain">🔁 다시 측정</button></div></div>`;
