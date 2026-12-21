@@ -1565,6 +1565,38 @@ function ocSet(S,stage,detail,p){
   const bar=$("ocBar"),det=$("ocDet");if(bar)bar.style.width=Math.round(S.pct)+"%";if(det)det.textContent=S.detail||"";
 }
 const ocList=a=>a&&a.length?'<div class="ocl">'+a.map(t=>"• "+esc(t)).join("<br>")+"</div>":"";
+/* 실패 화면에서 바로 임팩트 장면 고르기 */
+const needPick=S=>S.failStage===4&&!S.confirm&&!!(track&&track.ok&&track.id===S.id&&cur&&cur.id===S.id);
+const pickHTML=()=>`<div class="notice" style="margin:12px 0 0"><b>🎾 공이 라켓에 맞는 장면을 골라 주세요</b><br>◀ ▶ 로 넘기다가, 맞는 순간에 아래 큰 버튼을 눌러요.
+<canvas id="ipC" style="width:100%;display:block;margin:8px 0;background:#000;border-radius:8px"></canvas>
+<div id="ipT" style="text-align:center">불러오는 중…</div>
+<div class="ocgo"><button class="btn sm" data-ip="-10">⏪ 10</button><button class="btn sm" data-ip="-1">◀ 1</button><button class="btn sm" data-ip="1">1 ▶</button><button class="btn sm" data-ip="10">10 ⏩</button></div>
+<button class="btn sm" id="ipZ" style="width:100%;margin-top:8px">🔍 공 주변 확대 / 전체 보기</button>
+<button class="btn pri" id="ipOk" style="width:100%;margin-top:8px" disabled>📍 여기서 맞았어요 → 속도 계산</button></div>`;
+function bindPick(S){
+  const c=$("ipC");if(!c)return;
+  const t=track,fps=t.fps,v=document.createElement("video");v.muted=true;v.playsInline=true;v.preload="auto";
+  let f=S.pickF!=null?S.pickF:(t.impact!=null?t.impact:t.impactCand!=null?t.impactCand:t.first),zoom=true,seq=0;
+  const base=t.pts.find(p=>p.f>=f)||t.pts[0];
+  const draw=()=>{if(!c.isConnected)return;const W=v.videoWidth,H=v.videoHeight,w=zoom?W/2.5:W,h=zoom?H/2.5:H,
+    x=zoom?Math.max(0,Math.min(W-w,base.x-w/2)):0,y=zoom?Math.max(0,Math.min(H-h,base.y-h/2)):0,g=c.getContext("2d");
+    c.width=Math.min(960,W);c.height=Math.round(c.width*h/w);g.drawImage(v,x,y,w,h,0,0,c.width,c.height);
+    const p=t.pts.find(q=>q.f===f);if(p){const k=c.width/w;g.strokeStyle="#ff4d4d";g.lineWidth=3;g.beginPath();g.arc((p.x-x)*k,(p.y-y)*k,Math.max(12,p.r*3*k),0,6.3);g.stroke()}
+    $("ipT").textContent="프레임 "+f;$("ipOk").disabled=false};
+  const go=async()=>{const n=++seq;S.pickF=f;$("ipOk").disabled=true;await seekTo(v,(f+0.5)/fps);if(n===seq)draw()};
+  v.onloadeddata=()=>{v.onloadeddata=null;go()};v.src=curUrl;v.load();
+  c.parentNode.querySelectorAll("[data-ip]").forEach(b=>b.onclick=()=>{if(!v.videoWidth)return;f=Math.max(0,Math.min(Math.max(0,Math.floor(v.duration*fps)-1),f+Number(b.dataset.ip)));go()});
+  $("ipZ").onclick=()=>{zoom=!zoom;if(v.videoWidth)draw()};
+  $("ipOk").onclick=async()=>{
+    if(ocRun||spRun||trRun){toast("다른 분석이 끝난 뒤 눌러 주세요.");return}
+    $("ipOk").disabled=true;$("ipT").textContent="속도를 계산하는 중…";
+    track.impact=f;track.impactSrc="manual";try{await saveTrack(track)}catch(e){}
+    speedRes=null;const R=await runSpeed(true);
+    if(oc!==S)return;
+    if(R&&R.ok){let sv=null;try{sv=await getOne("speed",S.id)}catch(e){}S.saved=!!(sv&&sv.createdAt===R.createdAt);S.res=R;S.status="ok"}
+    else{S.why=(R&&R.why)||"속도를 계산하지 못했어요.";S.confirm=!!(R&&R.needConfirm);S.tips=["맞는 장면을 다시 골라 눌러 보세요."];toast("아직 계산하지 못했어요. 안내를 확인해 주세요.",3500)}
+    renderTrack();updateHome();renderOC()};
+}
 function renderOC(){
   const box=$("ocBox"),btn=$("startAnalyze");if(!box)return;
   if(btn)btn.disabled=ocRun;
@@ -1596,15 +1628,15 @@ function renderOC(){
     <div class="ocgo"><button class="btn sm" id="ocDetail">🎞️ 상세 결과 보기</button><button class="btn sm" id="ocAgain">🔁 다시 측정</button></div></div>`;
   }else if(S.status==="fail"){
     h=`<div class="card" style="margin-top:12px;border-color:var(--bad)"><span class="tag t-bad">측정 실패</span> <span class="muted">${S.failStage}/4 ${OC_SHORT[S.failStage-1]} 단계에서 멈췄어요</span>
-    <p style="margin:8px 0">${esc(S.why||"")}</p>${ocList(S.tips)}
+    <p style="margin:8px 0">${esc(needPick(S)&&track.impact==null?"공은 찾았어요! 이제 공이 라켓에 맞은 순간만 알려 주면 돼요.":S.why||"")}</p>${needPick(S)?pickHTML():ocList(S.tips)}
     <p class="muted" style="margin-top:8px">임의의 속도는 표시하지 않았어요.</p>
     ${S.confirm?confirmHTML("oc"):""}
-    ${S.manual?`<div class="notice" style="margin:12px 0 0"><b>✋ 수동 보정 방법</b><br>① 아래 [수동 보정하기]를 눌러요.<br>② 코트 바깥선 모서리 4곳을 <b>① 서버쪽 왼쪽 → ② 서버쪽 오른쪽 → ③ 상대쪽 오른쪽 → ④ 상대쪽 왼쪽</b> 순서로 톡 눌러요. 확대(🔍＋)해서 찍고, 아래 ▲▼◀▶ 버튼으로 한 칸씩 맞추면 더 정확해요.<br>③ [저장]을 누른 뒤 [⚡ 서브 속도 측정]을 다시 눌러요. 저장한 보정을 그대로 쓰고 공 추적부터 시작해요.<br><span class="muted">왼쪽·오른쪽은 서버가 상대 코트를 바라볼 때 기준이에요.</span></div>`:""}
+    ${S.manual&&!needPick(S)?`<div class="notice" style="margin:12px 0 0"><b>✋ 수동 보정 방법</b><br>① 아래 [수동 보정하기]를 눌러요.<br>② 코트 바깥선 모서리 4곳을 <b>① 서버쪽 왼쪽 → ② 서버쪽 오른쪽 → ③ 상대쪽 오른쪽 → ④ 상대쪽 왼쪽</b> 순서로 톡 눌러요. 확대(🔍＋)해서 찍고, 아래 ▲▼◀▶ 버튼으로 한 칸씩 맞추면 더 정확해요.<br>③ [저장]을 누른 뒤 [⚡ 서브 속도 측정]을 다시 눌러요. 저장한 보정을 그대로 쓰고 공 추적부터 시작해요.<br><span class="muted">왼쪽·오른쪽은 서버가 상대 코트를 바라볼 때 기준이에요.</span></div>`:""}
     <div class="ocgo">${S.manual?'<button class="btn pri sm" id="ocMan">✋ 수동 보정하기</button>':""}${S.failStage===4?'<button class="btn sm" id="ocDetail">🎞️ 상세 결과 보기</button>':""}<button class="btn sm" id="ocAgain">🔁 다시 측정</button></div></div>`;
   }else{
     h=`<div class="card" style="margin-top:12px"><span class="tag t-warn">측정 취소</span><p class="muted" style="margin-top:6px">측정을 취소했어요. 임의의 속도는 표시하지 않아요.</p><div class="ocgo"><button class="btn sm" id="ocAgain">🔁 다시 측정</button></div></div>`;
   }
-  box.innerHTML=h;bindConfirm("oc");
+  box.innerHTML=h;bindConfirm("oc");if(S.status==="fail"&&needPick(S))bindPick(S);
   const g=id=>$(id);
   if(g("ocCancel"))g("ocCancel").onclick=()=>{S.tok.cancel=true;S.detail="취소하는 중…";const d=$("ocDet");if(d)d.textContent=S.detail};
   if(g("ocAgain"))g("ocAgain").onclick=startOneClick;
@@ -1698,7 +1730,7 @@ async function startOneClick(){
 
     /* 2/4 코트 자동 보정 (이미 저장된 보정이 있으면 그대로 사용 → 수동 보정 후 다시 눌러도 이어져요) */
     ocSet(S,2,"코트 보정을 확인하는 중…",0);
-    if(calib&&calib.videoId===id&&calib.lvTag!=="t-bad"&&Math.abs(calib.w-vw)<=1&&Math.abs(calib.h-vh)<=1){
+    if(calib&&calib.videoId===id&&(!calib.auto||calib.lvTag!=="t-bad")&&Math.abs(calib.w-vw)<=1&&Math.abs(calib.h-vh)<=1){
       S.calTxt="저장된 보정 사용 ("+(calib.auto?"자동":"수동")+" · 보정 신뢰도 "+calib.lvTxt+")";S.autoCal=!!calib.auto;
       ocSet(S,2,"저장된 코트 보정을 사용해요",100);
     }else await ocCalibrate(S,alive,hv,vw,vh,dur);
