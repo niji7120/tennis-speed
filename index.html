@@ -256,8 +256,9 @@ body{overscroll-behavior-y:none}
 <!-- 설정 -->
 <section class="view" id="v-settings">
   <h1>설정</h1>
+  <div class="card"><h2>☁️ 기록 자동 저장</h2><p class="muted" id="fbTxt">인터넷 연결을 확인 중…</p><button class="btn pri sm" id="fbBtn" style="margin-top:10px" disabled>구글로 로그인</button></div>
   <div class="card"><h2>저장 공간</h2><div id="storeInfo" class="muted">확인 중…</div></div>
-  <div class="card"><h2>개인정보</h2><p class="muted">영상은 이 기기 안에만 저장돼요. 서버로 전송하지 않습니다.</p></div>
+  <div class="card"><h2>개인정보</h2><p class="muted">영상은 이 기기 안에만 저장돼요. 로그인하면 속도 기록·선수·메모·레이더 비교만 내 구글 계정의 서버 공간에 저장돼요.</p></div>
   <div class="card"><h2>앱 설치 (홈 화면에 추가)</h2><p class="muted" id="instTxt"></p><button class="btn pri sm" id="instBtn" style="display:none;margin-top:10px">📲 앱 설치</button></div>
   <div class="card"><h2>오프라인 사용</h2><p class="muted" id="offTxt">확인 중…</p></div>
   <button class="btn bad" id="wipe" style="width:100%">저장된 영상 모두 삭제</button>
@@ -1939,6 +1940,60 @@ openDB().then(()=>{refreshLists();updateHome();loadRad()}).catch(()=>{toast("이
 if("serviceWorker" in navigator){
   window.addEventListener("load",()=>{navigator.serviceWorker.register("./sw.js").catch(()=>{})});
 }
+</script>
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
+<script>
+/* ---------- 파이어베이스 자동 저장 (영상 제외) ---------- */
+(()=>{
+const SYNC=["speed","players","tags","hist","radar"],KEY="nijiPending";
+let uid=null,fs=null;const last={};
+const txt=m=>{$("fbTxt").textContent=m};
+const load=()=>{try{return JSON.parse(localStorage.getItem(KEY))||{}}catch(e){return{}}};
+const keep=o=>{try{localStorage.setItem(KEY,JSON.stringify(o))}catch(e){}};
+const ref=(st,id)=>fs.collection("users").doc(uid).collection(st).doc(String(id));
+function send(st,id,val){
+  const k=st+"/"+id,body=val?{j:JSON.stringify(val)}:{del:true};
+  if(!uid){const q=load();q[k]=body;keep(q);return}
+  const c=JSON.stringify(body);if(last[k]===c)return;last[k]=c;
+  ref(st,id).set(body).catch(()=>{delete last[k];const q=load();q[k]=body;keep(q);txt("저장 실패: 규칙 게시를 확인해 주세요.")});
+}
+const orig=tx;
+window.tx=function(stores,mode,fn){
+  if(mode!=="readwrite")return orig(stores,mode,fn);
+  const ops=[];
+  return orig(stores,mode,t=>fn({objectStore:n=>{const o=t.objectStore(n);if(!SYNC.includes(n))return o;
+    return{put:v=>{ops.push([n,v.id,v]);return o.put(v)},delete:id=>{ops.push([n,id,null]);return o.delete(id)},get:id=>o.get(id),getAll:()=>o.getAll()}}}))
+    .then(r=>{ops.forEach(x=>send(...x));return r});
+};
+const readAll=st=>new Promise((ok,no)=>{const q=db.transaction(st).objectStore(st).getAll();q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)});
+async function syncAll(){
+  txt("기록을 맞추는 중…");
+  const q=load();
+  for(const k in q){const[st,...r]=k.split("/");await ref(st,r.join("/")).set(q[k]);delete q[k];keep(q)}
+  for(const st of SYNC){
+    const snap=await ref(st,"x").parent.get(),local=await readAll(st),seen=new Set(),puts=[],dels=[];
+    snap.forEach(d=>{const x=d.data();seen.add(d.id);last[st+"/"+d.id]=JSON.stringify(x);if(x.del)dels.push(d.id);else puts.push(JSON.parse(x.j))});
+    await orig([st],"readwrite",t=>{const o=t.objectStore(st);puts.forEach(v=>o.put(v));dels.forEach(id=>o.delete(id))});
+    local.filter(v=>!seen.has(String(v.id))).forEach(v=>send(st,v.id,v));
+  }
+  await loadRad();await renderAll();updateHome();refreshLists();
+}
+if(!window.firebase){txt("인터넷에 연결한 뒤 앱을 다시 열어 주세요.");return}
+firebase.initializeApp({apiKey:"AIzaSyD2h5g026QyCkk1AawOV9QBO9shS1zZFGw",authDomain:"niji-string.firebaseapp.com",projectId:"niji-string",storageBucket:"niji-string.firebasestorage.app",messagingSenderId:"868968358688",appId:"1:868968358688:web:141fbffd1cb5a323a92d45"});
+const auth=firebase.auth();fs=firebase.firestore();fs.enablePersistence().catch(()=>{});
+const btn=$("fbBtn");
+btn.onclick=()=>{if(auth.currentUser)return auth.signOut();
+  auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(e=>txt("로그인 실패: "+e.code))};
+auth.onAuthStateChanged(async u=>{
+  btn.disabled=false;uid=null;for(const k in last)delete last[k];
+  if(!u){btn.textContent="구글로 로그인";txt("로그인하면 속도 기록이 자동으로 저장돼요.");return}
+  btn.textContent="로그아웃";uid=u.uid;
+  try{for(let i=0;!db&&i<50;i++)await new Promise(r=>setTimeout(r,100));await syncAll();txt("✔ "+(u.email||"")+" · 자동 저장 중")}
+  catch(e){txt("저장 연결 실패: "+(e.code||e.message))}
+});
+})();
 </script>
 </body>
 </html>
